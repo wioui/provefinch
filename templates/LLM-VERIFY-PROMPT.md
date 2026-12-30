@@ -1,0 +1,69 @@
+# LLM verification prompt — {{CVE_ID}}
+
+> **How to use this file:** run the proof of concept in a lab first. Fill in the
+> **Your results** block below with what actually happened, then open this folder
+> in your coding harness and say:
+>
+> `Read LLM-VERIFY-PROMPT.md in full and follow it. Record the verification results in README.md.`
+>
+> Do not pad missing fields with guesses. If a result is not recorded, the
+> verification is incomplete.
+
+## Your results (fill in before running the prompt)
+
+- **Date:** 
+- **Environment:** 
+- **Vulnerable image/version:** 
+- **Patched image/version:** 
+- **PoC request or command:** 
+- **Vulnerable result (status / body / output):** 
+- **Patched result (status / body / output):** 
+- **Legitimate-behavior check (optional):** 
+- **Additional checks / limits:** 
+- **Verified by:** 
+
+## Your job
+
+You are a senior security researcher. Update only `README.md` so it records the
+verification results above accurately and concisely. Do not invent results, do not
+run commands, and do not claim more than the results show.
+
+## Read these first
+
+1. `README.md` — the document you are editing.
+2. `evidence/advisory.json` — the public advisory.
+3. `evidence/README.md` — the evidence map and source references.
+4. `evidence/source/` and `evidence/commits/` — the fixed source and patch.
+
+## What to update
+
+1. **`## Verification`** — replace the placeholder with a compact result:
+   - date and environment;
+   - vulnerable image/version and its result;
+   - patched image/version and its result;
+   - any legitimate-behavior check;
+   - scope and unresolved claims (for example, "file read verified; admin/RCE
+     escalation not tested").
+2. **`## Expected Output`** — only adjust it if the results require it. Keep the
+   expectation distinct from what was observed.
+3. **Top status line** — choose one of:
+   - If the vulnerable version reproduced the issue and the patched version
+     blocked it, mark `Verified — PoC confirmed in one lab (YYYY-MM-DD).`
+     Mention the scope in the Verification section if the full exploit chain was
+     not tested.
+   - If any result is missing, inconsistent, or fails, keep it `Draft —
+     unverified` and explain the discrepancy.
+4. **`## Demo`** — if the animation shows a result that the verification
+   contradicts, call that mismatch out; do not silently change evidence.
+5. Leave the rest of the README structure intact. Keep it short.
+
+## Hard rules
+
+- Do not invent a status code, output, file content, image tag, or date.
+- Do not claim that admin login, plugin installation, or RCE is verified unless
+  that specific step was actually run and recorded.
+- Do not change `evidence/`, `cve.json`, the config, or any other file.
+- Only edit `README.md`.
+- A missing or failed check keeps the case file in draft/unverified state.
+
+Now update `README.md`.

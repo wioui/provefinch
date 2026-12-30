@@ -1,0 +1,15 @@
+//! cve-casefile: turn a public CVE advisory and its fix commits into a case file.
+
+pub mod casefile;
+pub mod cli;
+pub mod config;
+pub mod error;
+pub mod http;
+pub mod osv;
+pub mod patch;
+pub mod render;
+pub mod seo;
+pub mod source;
+pub mod util;
+
+pub use error::{Error, Result};

@@ -1,0 +1,195 @@
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use regex::Regex;
+use tempfile::TempDir;
+
+const BIN: &str = env!("CARGO_BIN_EXE_cve-casefile");
+
+const CONFIG: &str = r#"
+id = "CVE-2025-0001"
+product = "Example"
+repo = "example/product"
+fix_commits = ["1234567890abcdef1234567890abcdef12345678"]
+title = "Example — CVE-2025-0001: Test issue"
+type = "Test issue"
+affected = "Example < 2.0"
+patched = "2.0"
+requirements = ["Authenticated user"]
+topics = ["Example Topic"]
+repro = """
+**Lab environment:** Example container 1.0.
+
+Run: `docker run --rm example:1.0`
+"""
+"#;
+
+fn write_config(directory: &TempDir) -> std::path::PathBuf {
+    let path = directory.path().join("cve.toml");
+    fs::write(&path, CONFIG).expect("write config");
+    path
+}
+
+fn run(args: &[&str]) -> std::process::Output {
+    Command::new(BIN).args(args).output().expect("run binary")
+}
+
+fn assert_no_placeholders(path: &Path) {
+    let text = fs::read_to_string(path).expect("read generated file");
+    let regex = Regex::new(r"\{\{[A-Z][A-Z0-9_]*\}\}").expect("placeholder regex");
+    assert!(
+        !regex.is_match(&text),
+        "unresolved placeholder in {}",
+        path.display()
+    );
+}
+
+#[test]
+fn offline_generation_creates_a_complete_skeleton() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+
+    let output = run(&[
+        "new",
+        config_path.to_str().expect("config path"),
+        "--out",
+        out_dir.to_str().expect("out path"),
+        "--offline",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    for file in [
+        "README.md",
+        "LLM-PROMPT.md",
+        "LLM-VERIFY-PROMPT.md",
+        "CHECKLIST.md",
+        "GITHUB.md",
+        "cve.json",
+        "cve.toml",
+        "evidence/README.md",
+    ] {
+        assert!(out_dir.join(file).exists(), "missing {file}");
+    }
+
+    let readme = fs::read_to_string(out_dir.join("README.md")).expect("read readme");
+    assert!(readme.contains("# Example — CVE-2025-0001: Test issue"));
+    assert!(readme.contains("TODO: add the minimal proof of concept here."));
+    assert!(readme.contains("Example container 1.0"));
+    assert!(readme.contains("## Demo"));
+    assert!(readme.contains("## Reproduction"));
+    assert!(readme.contains("## Verification"));
+    assert!(readme.contains("**CWE:** TODO: add CWE · **CVSS:** TODO: add CVSS"));
+
+    let positions: Vec<usize> = [
+        "## Summary",
+        "## Affected Versions",
+        "## Requirements",
+        "## Proof of Concept",
+        "## Demo",
+        "## Expected Output",
+    ]
+    .iter()
+    .map(|heading| readme.find(heading).expect(heading))
+    .collect();
+    assert!(positions.windows(2).all(|window| window[0] < window[1]));
+    assert!(readme.len() < 8_000, "README draft should stay compact");
+
+    let github = fs::read_to_string(out_dir.join("GITHUB.md")).expect("read github");
+    assert!(github.contains("gh repo create example-CVE-2025-0001-exploit"));
+    assert!(github.contains("--add-topic example-topic"));
+
+    let prompt = fs::read_to_string(out_dir.join("LLM-PROMPT.md")).expect("read prompt");
+    assert!(prompt.contains("Write the completed analysis directly into README.md"));
+    assert!(prompt.contains("Draft — LLM-assisted; unverified"));
+    assert!(prompt.contains("assets/demo.svg"));
+    assert!(prompt.contains("500–900 words"));
+
+    let verify_prompt =
+        fs::read_to_string(out_dir.join("LLM-VERIFY-PROMPT.md")).expect("read verify prompt");
+    assert!(verify_prompt.contains("Your results"));
+    assert!(verify_prompt.contains("Verification"));
+    assert!(verify_prompt.contains("Draft —"));
+
+    let record: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(out_dir.join("cve.json")).unwrap()).unwrap();
+    assert_eq!(record["status"], "draft");
+    assert_eq!(record["id"], "CVE-2025-0001");
+    assert_eq!(record["seo"]["topics"][0], "cve");
+    assert_eq!(record["llm_prompt"], "LLM-PROMPT.md");
+    assert_eq!(record["llm_verify_prompt"], "LLM-VERIFY-PROMPT.md");
+    assert_eq!(record["source_files"].as_array().unwrap().len(), 0);
+    assert!(
+        record["repro"]
+            .as_str()
+            .unwrap()
+            .contains("Example container 1.0")
+    );
+
+    for file in [
+        "README.md",
+        "LLM-PROMPT.md",
+        "LLM-VERIFY-PROMPT.md",
+        "CHECKLIST.md",
+        "GITHUB.md",
+        "evidence/README.md",
+    ] {
+        assert_no_placeholders(&out_dir.join(file));
+    }
+}
+
+#[test]
+fn refuses_to_overwrite_unless_forced() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+    fs::create_dir(&out_dir).unwrap();
+    fs::write(out_dir.join("keep.txt"), "do not delete").unwrap();
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("already exists"));
+    assert_eq!(
+        fs::read_to_string(out_dir.join("keep.txt")).unwrap(),
+        "do not delete"
+    );
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--force",
+    ]);
+    assert!(output.status.success());
+    assert!(out_dir.join("README.md").exists());
+    assert_eq!(
+        fs::read_to_string(out_dir.join("keep.txt")).unwrap(),
+        "do not delete"
+    );
+}
+
+#[test]
+fn github_command_prints_quick_wins() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let output = run(&["github", config_path.to_str().unwrap()]);
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Repository: example-CVE-2025-0001-exploit"));
+    assert!(stdout.contains("Description: CVE-2025-0001: Example Test issue"));
+    assert!(stdout.contains("gh repo create"));
+    assert!(stdout.contains("--add-topic example-topic"));
+}

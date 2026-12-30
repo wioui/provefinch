@@ -1,0 +1,796 @@
+//! Case-file generation: fetch evidence, render the template, write the repo.
+
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use chrono::Utc;
+use serde_json::{Value, json};
+
+use crate::config::Config;
+use crate::error::{Error, Result};
+use crate::http;
+use crate::osv;
+use crate::patch::{self, CommitEvidence, FileCategory};
+use crate::render;
+use crate::seo;
+use crate::source::{self, SourceFile};
+use crate::util::{encode_path, escape_cell};
+
+const README_TEMPLATE: &str = include_str!("../templates/README.md");
+const CHECKLIST_TEMPLATE: &str = include_str!("../templates/CHECKLIST.md");
+const GITHUB_TEMPLATE: &str = include_str!("../templates/GITHUB.md");
+const LLM_PROMPT_TEMPLATE: &str = include_str!("../templates/LLM-PROMPT.md");
+const LLM_VERIFY_PROMPT_TEMPLATE: &str = include_str!("../templates/LLM-VERIFY-PROMPT.md");
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub fn generate(
+    config: &Config,
+    config_path: &Path,
+    out: Option<&Path>,
+    force: bool,
+    offline: bool,
+) -> Result<PathBuf> {
+    let mut out_dir = match out {
+        Some(path) => path.to_path_buf(),
+        None => PathBuf::from(config.repo_name()),
+    };
+    if !out_dir.is_absolute() {
+        out_dir = std::env::current_dir()?.join(out_dir);
+    }
+
+    if out_dir.exists() {
+        if !out_dir.is_dir() {
+            return Err(Error::OutputNotDirectory(out_dir));
+        }
+        if fs::read_dir(&out_dir)?.next().is_some() && !force {
+            return Err(Error::OutputExists(out_dir));
+        }
+    }
+    fs::create_dir_all(&out_dir)?;
+
+    let osv = if offline {
+        None
+    } else {
+        osv::fetch_osv(config)?
+    };
+
+    let commit_shas = if config.fix_commits.is_empty() {
+        osv.as_ref()
+            .map(osv::fix_commits_from_osv)
+            .unwrap_or_default()
+    } else {
+        config.fix_commits.clone()
+    };
+    if commit_shas.is_empty() {
+        eprintln!("warning: no fix commit was supplied and none could be derived from OSV");
+    }
+    let commits = collect_commits(config, &commit_shas, offline);
+    let advisory_text = osv.as_ref().map(|record| {
+        format!(
+            "{}\n{}",
+            osv::summary(Some(record)).unwrap_or_default(),
+            osv::details(Some(record)).unwrap_or_default()
+        )
+    });
+    let source_files =
+        source::fetch_source_files(config, &commits, advisory_text.as_deref(), offline);
+
+    let (advisory_url, advisory_label) = osv::resolve_advisory(config, osv.as_ref());
+    let generated_at = Utc::now().format("%Y-%m-%d").to_string();
+    write_output(
+        &out_dir,
+        config,
+        config_path,
+        osv.as_ref(),
+        &commits,
+        &source_files,
+        &advisory_url,
+        &advisory_label,
+        &generated_at,
+    )?;
+
+    Ok(fs::canonicalize(&out_dir)?)
+}
+
+fn collect_commits(config: &Config, shas: &[String], offline: bool) -> Vec<CommitEvidence> {
+    let mut commits = Vec::new();
+    for sha in shas {
+        let mut evidence = CommitEvidence::new(sha.clone());
+        if !offline {
+            let url = format!("https://github.com/{}/commit/{sha}.patch", config.repo);
+            match http::get_text(&url) {
+                Ok(patch) if patch.contains("diff --git ") => {
+                    evidence = patch::parse_commit_patch(&patch, sha);
+                }
+                Ok(_) => eprintln!("warning: commit {sha} did not return a patch (is it public?)"),
+                Err(error) => eprintln!("warning: could not fetch commit {sha}: {error}"),
+            }
+        }
+        commits.push(evidence);
+    }
+    commits
+}
+
+fn effective_title(config: &Config) -> String {
+    if let Some(title) = &config.title {
+        return title.clone();
+    }
+    if let Some(vuln_type) = &config.vuln_type {
+        format!("{} — {}: {}", config.product, config.id, vuln_type)
+    } else {
+        format!("{} — {}", config.product, config.id)
+    }
+}
+
+fn render_fix_commits(config: &Config, commits: &[CommitEvidence]) -> String {
+    if commits.is_empty() {
+        return "TODO: add fix commit(s)".to_string();
+    }
+    commits
+        .iter()
+        .map(|commit| {
+            format!(
+                "[{}]({})",
+                commit.short_sha(),
+                config.commit_url(&commit.sha)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn render_patch_analysis(config: &Config, commits: &[CommitEvidence]) -> String {
+    if commits.is_empty() {
+        return "No fix commit was supplied. Add the fix commit ID(s) to the config and re-run to populate the patch evidence.".to_string();
+    }
+
+    let mut blocks = Vec::new();
+    for commit in commits {
+        let url = config.commit_url(&commit.sha);
+        let mut lines = vec![format!(
+            "### Fix commit [`{}`]({})",
+            commit.short_sha(),
+            url
+        )];
+
+        if !commit.fetched {
+            lines.push(String::new());
+            lines.push(
+                "Patch was not fetched (offline run or download failed). Add the commit's diff to `evidence/commits/` after checking it on GitHub."
+                    .to_string(),
+            );
+            blocks.push(lines.join("\n"));
+            continue;
+        }
+
+        if !commit.subject.is_empty() {
+            lines.push(format!("- Subject: {}", commit.subject));
+        }
+        if !commit.author.is_empty() {
+            lines.push(format!("- Author: {}", commit.author));
+        }
+        if !commit.date.is_empty() {
+            lines.push(format!("- Date: {}", commit.date));
+        }
+        lines.push(format!(
+            "- Size: {} files, +{} / -{}",
+            commit.files.len(),
+            commit.added(),
+            commit.removed()
+        ));
+
+        for category in [FileCategory::Source, FileCategory::Test, FileCategory::Lock] {
+            let files = commit.files_in(category);
+            if files.is_empty() {
+                continue;
+            }
+            let rendered = files
+                .iter()
+                .map(|file| {
+                    format!(
+                        "[`{}`]({}) (+{}/-{})",
+                        file.path,
+                        config.blob_url(&commit.sha, &file.path),
+                        file.added,
+                        file.removed
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            lines.push(format!("- {}: {rendered}", category.label()));
+        }
+
+        lines.push(format!(
+            "- Full patch: [`evidence/commits/{}.patch`](evidence/commits/{}.patch)",
+            commit.short_sha(),
+            commit.short_sha()
+        ));
+        blocks.push(lines.join("\n"));
+    }
+
+    blocks.join("\n\n")
+}
+
+fn render_references(
+    config: &Config,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    advisory_url: &str,
+) -> String {
+    let mut entries: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut add = |label: &str, url: &str| {
+        if url.is_empty() || !seen.insert(url.to_string()) {
+            return;
+        }
+        entries.push(format!("- [{label}]({url})"));
+    };
+
+    add("CVE record", &config.cve_url());
+    add("NVD entry", &config.nvd_url());
+    add("OSV record", &config.osv_url());
+    add("Vendor advisory", advisory_url);
+    for commit in commits {
+        add(
+            &format!("Fix commit {}", commit.short_sha()),
+            &config.commit_url(&commit.sha),
+        );
+    }
+    add("Repository", &config.repo_url());
+    if let Some(homepage) = config.homepage_url() {
+        add("Author's write-up", homepage);
+    }
+
+    if let Some(osv) = osv {
+        for reference in osv::references(Some(osv)) {
+            let Some(url) = reference.get("url").and_then(Value::as_str) else {
+                continue;
+            };
+            let label = reference
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("Reference");
+            add(label, url);
+        }
+    }
+
+    if entries.is_empty() {
+        "- TODO: add references".to_string()
+    } else {
+        entries.join("\n")
+    }
+}
+
+fn empty_as_dash(value: Option<String>) -> String {
+    value.unwrap_or_else(|| "—".to_string())
+}
+
+fn build_readme_values(
+    config: &Config,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    advisory_url: &str,
+    advisory_label: &str,
+    generated_at: &str,
+) -> HashMap<String, String> {
+    let summary = osv::summary(osv).unwrap_or("").trim();
+    let details = osv::details(osv).unwrap_or("").trim();
+    let published = osv::published_date(osv);
+    let fix_date = commits
+        .iter()
+        .map(|commit| commit.date.as_str())
+        .filter(|date| !date.is_empty())
+        .min()
+        .map(str::to_string);
+
+    let timeline = {
+        let mut entries: Vec<(String, String)> = Vec::new();
+        if let Some(published) = published.clone() {
+            entries.push((published, "Advisory published.".to_string()));
+        }
+        if let Some(fix_date) = fix_date.clone() {
+            entries.push((fix_date, "Fix commit authored.".to_string()));
+        }
+        entries.push((generated_at.to_string(), "Case file generated.".to_string()));
+        render::render_timeline(&entries)
+    };
+
+    let cwes = render::cwe_ids(config, osv);
+    let cwe = escape_cell(&render::render_cwe(&cwes));
+    let cvss = escape_cell(&render::render_cvss(osv));
+
+    let requirements = if config.requirements.is_empty() {
+        "- TODO: what access does an attacker need?".to_string()
+    } else {
+        config
+            .requirements
+            .iter()
+            .map(|requirement| format!("- {}", escape_cell(requirement)))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let repro = config
+        .repro
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("TODO: add the vulnerable version, image/tag, and lab setup.");
+
+    let vuln_type = escape_cell(
+        config
+            .vuln_type
+            .as_deref()
+            .unwrap_or("TODO: classify the vulnerability"),
+    );
+    let affected = escape_cell(config.affected.as_deref().unwrap_or("TODO: see advisory"));
+    let patched = escape_cell(config.patched.as_deref().unwrap_or("TODO: see advisory"));
+
+    let mut values = HashMap::new();
+    values.insert("TITLE".to_string(), effective_title(config));
+    values.insert("BADGES".to_string(), render::render_badges(config));
+    values.insert("CVE_ID".to_string(), config.id.clone());
+    values.insert("CVE_URL".to_string(), config.cve_url());
+    values.insert("ADVISORY_LABEL".to_string(), advisory_label.to_string());
+    values.insert("ADVISORY_URL".to_string(), advisory_url.to_string());
+    values.insert(
+        "FIX_COMMITS".to_string(),
+        render_fix_commits(config, commits),
+    );
+    values.insert("PRODUCT".to_string(), config.product.clone());
+    values.insert("REPO_URL".to_string(), config.repo_url());
+    values.insert("SUMMARY".to_string(), {
+        if summary.is_empty() {
+            "TODO: one-line summary of the vulnerability.".to_string()
+        } else {
+            summary.to_string()
+        }
+    });
+    values.insert("DETAILS".to_string(), {
+        if details.is_empty() {
+            "TODO: paste the advisory description.".to_string()
+        } else {
+            details.to_string()
+        }
+    });
+    values.insert("VULN_TYPE".to_string(), vuln_type);
+    values.insert("CWE".to_string(), cwe);
+    values.insert("CVSS".to_string(), cvss);
+    values.insert("AFFECTED".to_string(), affected);
+    values.insert("PATCHED".to_string(), patched);
+    values.insert("REQUIREMENTS".to_string(), requirements);
+    values.insert("REPRO".to_string(), repro.to_string());
+    values.insert(
+        "PATCH_ANALYSIS".to_string(),
+        render_patch_analysis(config, commits),
+    );
+    values.insert(
+        "REFERENCES".to_string(),
+        render_references(config, osv, commits, advisory_url),
+    );
+    values.insert("TIMELINE".to_string(), timeline);
+    values.insert("PUBLISHED".to_string(), empty_as_dash(published));
+    values.insert(
+        "FIX_DATE".to_string(),
+        fix_date.unwrap_or_else(|| "—".to_string()),
+    );
+    values.insert("GENERATED_AT".to_string(), generated_at.to_string());
+    values.insert("VERSION".to_string(), VERSION.to_string());
+    values
+}
+
+fn build_github_values(
+    config: &Config,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    advisory_url: &str,
+    advisory_label: &str,
+    generated_at: &str,
+) -> HashMap<String, String> {
+    let mut values = build_readme_values(
+        config,
+        osv,
+        commits,
+        advisory_url,
+        advisory_label,
+        generated_at,
+    );
+
+    let topics = seo::effective_topics(config);
+    let topic_list = topics
+        .iter()
+        .map(|topic| format!("`{topic}`"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let homepage = match seo::homepage(config) {
+        Some(homepage) => format!("[{homepage}]({homepage})"),
+        None => "Not set — add your blog or write-up URL.".to_string(),
+    };
+    let commands = seo::gh_commands(config).join("\n");
+
+    values.insert("REPO_NAME".to_string(), config.repo_name());
+    values.insert("DESCRIPTION".to_string(), seo::repo_description(config));
+    values.insert("TOPIC_LIST".to_string(), topic_list);
+    values.insert("HOMEPAGE".to_string(), homepage);
+    values.insert("GH_COMMANDS".to_string(), commands);
+    values.insert(
+        "SOCIAL_ALT".to_string(),
+        format!("{} {} case file screenshot", config.id, config.product),
+    );
+    values
+}
+
+fn source_evidence_link(source: &SourceFile) -> String {
+    format!("source/{}/{}", source.short_sha, encode_path(&source.path))
+}
+
+fn render_source_files_list(source_files: &[SourceFile]) -> String {
+    if source_files.is_empty() {
+        return "- No source files were fetched (offline run or download failure). Rely on the patch and advisory."
+            .to_string();
+    }
+    source_files
+        .iter()
+        .map(|source| {
+            format!(
+                "- `{}` (fix commit `{}`)",
+                source.local_path, source.short_sha
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn build_llm_prompt_values(
+    config: &Config,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    source_files: &[SourceFile],
+    advisory_url: &str,
+    advisory_label: &str,
+    generated_at: &str,
+) -> HashMap<String, String> {
+    let mut values = build_readme_values(
+        config,
+        osv,
+        commits,
+        advisory_url,
+        advisory_label,
+        generated_at,
+    );
+    values.insert(
+        "SOURCE_FILES".to_string(),
+        render_source_files_list(source_files),
+    );
+    values
+}
+
+fn build_evidence_readme(
+    config: &Config,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    source_files: &[SourceFile],
+    advisory_url: &str,
+    advisory_label: &str,
+    generated_at: &str,
+) -> String {
+    let mut lines: Vec<String> = vec![
+        format!("# Evidence — {}", config.id),
+        String::new(),
+        format!("Generated with cve-casefile {VERSION} on {generated_at}."),
+        String::new(),
+        "This folder is the raw evidence behind the case file. Read it before writing the analysis.".to_string(),
+        String::new(),
+        "## Advisory".to_string(),
+        String::new(),
+    ];
+
+    if osv.is_some() {
+        lines.push(format!(
+            "- [OSV record]({}) — raw copy: [`advisory.json`](advisory.json)",
+            config.osv_url()
+        ));
+    } else {
+        lines.push("- OSV record: not available (offline run or lookup failed).".to_string());
+    }
+    lines.push(format!("- [{advisory_label}]({advisory_url})"));
+    lines.push(format!("- [CVE record]({})", config.cve_url()));
+    lines.push(format!("- [NVD entry]({})", config.nvd_url()));
+    lines.push(String::new());
+    lines.push("## Fix commit(s)".to_string());
+    lines.push(String::new());
+
+    if commits.is_empty() {
+        lines.push("No fix commits were supplied or discovered from OSV.".to_string());
+    }
+
+    for commit in commits {
+        lines.push(format!("### `{}`", commit.sha));
+        lines.push(String::new());
+        lines.push(format!("- Commit: <{}>", config.commit_url(&commit.sha)));
+        if !commit.fetched {
+            lines.push("- Patch: not fetched.".to_string());
+            lines.push(String::new());
+            continue;
+        }
+        if !commit.subject.is_empty() {
+            lines.push(format!("- Subject: {}", commit.subject));
+        }
+        if !commit.author.is_empty() {
+            lines.push(format!("- Author: {}", commit.author));
+        }
+        if !commit.date.is_empty() {
+            lines.push(format!("- Date: {}", commit.date));
+        }
+        lines.push(format!(
+            "- Stats: {} files, +{} / -{}",
+            commit.files.len(),
+            commit.added(),
+            commit.removed()
+        ));
+        lines.push(format!(
+            "- Raw patch: [`commits/{}.patch`](commits/{}.patch)",
+            commit.short_sha(),
+            commit.short_sha()
+        ));
+        lines.push(String::new());
+
+        for category in [FileCategory::Source, FileCategory::Test, FileCategory::Lock] {
+            let files = commit.files_in(category);
+            if files.is_empty() {
+                continue;
+            }
+            lines.push(format!("**{}**", category.label()));
+            lines.push(String::new());
+            for file in files {
+                lines.push(format!(
+                    "- [`{}`]({}) (+{}/-{})",
+                    file.path,
+                    config.blob_url(&commit.sha, &file.path),
+                    file.added,
+                    file.removed
+                ));
+            }
+            lines.push(String::new());
+        }
+
+        let test_names = patch::extract_test_names(&commit.patch);
+        if !test_names.is_empty() {
+            lines.push("**Test names added by the patch (hint, not proof)**".to_string());
+            lines.push(String::new());
+            for name in test_names.iter().take(40) {
+                lines.push(format!("- `{name}`"));
+            }
+            if test_names.len() > 40 {
+                lines.push(format!("- … and {} more", test_names.len() - 40));
+            }
+            lines.push(String::new());
+        }
+    }
+
+    if !source_files.is_empty() {
+        lines.push("## Source at the fix commit".to_string());
+        lines.push(String::new());
+        lines.push("Source and test files at the fix commit: changed files plus paths referenced by the advisory. The raw patch shows the before/after lines.".to_string());
+        lines.push(String::new());
+        for source in source_files {
+            lines.push(format!(
+                "- [`{}`]({}) — fix commit `{}`",
+                source.path,
+                source_evidence_link(source),
+                source.short_sha
+            ));
+        }
+        lines.push(String::new());
+    }
+
+    if osv.is_some() {
+        lines.push("## Advisory references".to_string());
+        lines.push(String::new());
+        for reference in osv::references(osv) {
+            let Some(url) = reference.get("url").and_then(Value::as_str) else {
+                continue;
+            };
+            let kind = reference
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("REFERENCE")
+                .to_ascii_uppercase();
+            lines.push(format!("- {kind}: <{url}>"));
+        }
+        lines.push(String::new());
+    }
+
+    lines.extend([
+        "## Reading notes".to_string(),
+        String::new(),
+        "- Start with the advisory: it defines affected versions, requirements, and the vendor's description.".to_string(),
+        "- Read the source changes next: the fix is the spec for the missing invariant.".to_string(),
+        "- Read added tests carefully: they often encode the intended trigger in plain language.".to_string(),
+        "- Then reproduce it yourself in a lab and record both the vulnerable and patched results.".to_string(),
+        String::new(),
+    ]);
+
+    lines.join("\n")
+}
+
+fn build_record(
+    config: &Config,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    source_files: &[SourceFile],
+    advisory_url: &str,
+    advisory_label: &str,
+    generated_at: &str,
+) -> Value {
+    let commits_json: Vec<Value> = commits
+        .iter()
+        .map(|commit| {
+            let files: Vec<Value> = commit
+                .files
+                .iter()
+                .map(|file| {
+                    let category = match file.category() {
+                        FileCategory::Source => "source",
+                        FileCategory::Test => "test",
+                        FileCategory::Lock => "lock",
+                    };
+                    json!({
+                        "path": file.path,
+                        "added": file.added,
+                        "removed": file.removed,
+                        "category": category,
+                    })
+                })
+                .collect();
+            json!({
+                "sha": commit.sha,
+                "short_sha": commit.short_sha(),
+                "url": config.commit_url(&commit.sha),
+                "subject": if commit.subject.is_empty() { None } else { Some(commit.subject.as_str()) },
+                "date": if commit.date.is_empty() { None } else { Some(commit.date.as_str()) },
+                "fetched": commit.fetched,
+                "files": files,
+                "patch": if commit.fetched {
+                    Some(format!("evidence/commits/{}.patch", commit.short_sha()))
+                } else {
+                    None
+                },
+            })
+        })
+        .collect();
+
+    json!({
+        "schema_version": 1,
+        "generated_by": format!("cve-casefile {VERSION}"),
+        "generated_at": generated_at,
+        "status": "draft",
+        "id": config.id,
+        "product": config.product,
+        "repo": config.repo,
+        "title": effective_title(config),
+        "advisory": {
+            "label": advisory_label,
+            "url": advisory_url,
+        },
+        "cve_url": config.cve_url(),
+        "nvd_url": config.nvd_url(),
+        "osv_url": config.osv_url(),
+        "affected": config.affected,
+        "patched": config.patched,
+        "seo": {
+            "description": seo::repo_description(config),
+            "topics": seo::effective_topics(config),
+            "homepage": seo::homepage(config),
+            "keywords": seo::keywords(config),
+        },
+        "fix_commits": commits_json,
+        "source_files": source_files.iter().map(|source| {
+            json!({
+                "commit": source.commit_sha,
+                "short_commit": source.short_sha,
+                "path": source.path,
+                "local_path": source.local_path,
+                "url": source.raw_url,
+            })
+        }).collect::<Vec<_>>(),
+        "llm_prompt": "LLM-PROMPT.md",
+        "llm_verify_prompt": "LLM-VERIFY-PROMPT.md",
+        "repro": config.repro,
+        "has_osv_record": osv.is_some(),
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn write_output(
+    out_dir: &Path,
+    config: &Config,
+    config_path: &Path,
+    osv: Option<&Value>,
+    commits: &[CommitEvidence],
+    source_files: &[SourceFile],
+    advisory_url: &str,
+    advisory_label: &str,
+    generated_at: &str,
+) -> Result<()> {
+    let values = build_readme_values(
+        config,
+        osv,
+        commits,
+        advisory_url,
+        advisory_label,
+        generated_at,
+    );
+    let readme = render::render_template(README_TEMPLATE, &values)?;
+    let checklist = render::render_template(CHECKLIST_TEMPLATE, &values)?;
+    let github_values = build_github_values(
+        config,
+        osv,
+        commits,
+        advisory_url,
+        advisory_label,
+        generated_at,
+    );
+    let github = render::render_template(GITHUB_TEMPLATE, &github_values)?;
+    let llm_values = build_llm_prompt_values(
+        config,
+        osv,
+        commits,
+        source_files,
+        advisory_url,
+        advisory_label,
+        generated_at,
+    );
+    let llm_prompt = render::render_template(LLM_PROMPT_TEMPLATE, &llm_values)?;
+    let llm_verify_prompt = render::render_template(LLM_VERIFY_PROMPT_TEMPLATE, &values)?;
+    let evidence_readme = build_evidence_readme(
+        config,
+        osv,
+        commits,
+        source_files,
+        advisory_url,
+        advisory_label,
+        generated_at,
+    );
+
+    fs::write(out_dir.join("README.md"), readme)?;
+    fs::write(out_dir.join("CHECKLIST.md"), checklist)?;
+    fs::write(out_dir.join("GITHUB.md"), github)?;
+    fs::write(out_dir.join("LLM-PROMPT.md"), llm_prompt)?;
+    fs::write(out_dir.join("LLM-VERIFY-PROMPT.md"), llm_verify_prompt)?;
+    fs::write(out_dir.join("cve.toml"), fs::read_to_string(config_path)?)?;
+    fs::write(
+        out_dir.join("cve.json"),
+        serde_json::to_string_pretty(&build_record(
+            config,
+            osv,
+            commits,
+            source_files,
+            advisory_url,
+            advisory_label,
+            generated_at,
+        ))? + "\n",
+    )?;
+
+    let evidence_dir = out_dir.join("evidence");
+    let commits_dir = evidence_dir.join("commits");
+    fs::create_dir_all(&commits_dir)?;
+    source::write_source_files(out_dir, source_files)?;
+    if let Some(osv) = osv {
+        fs::write(
+            evidence_dir.join("advisory.json"),
+            serde_json::to_string_pretty(osv)? + "\n",
+        )?;
+    }
+    for commit in commits {
+        if commit.fetched {
+            fs::write(
+                commits_dir.join(format!("{}.patch", commit.short_sha())),
+                &commit.patch,
+            )?;
+        }
+    }
+    fs::write(evidence_dir.join("README.md"), evidence_readme)?;
+    Ok(())
+}
