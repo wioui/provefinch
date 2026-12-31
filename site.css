@@ -1,4 +1,5 @@
-/* provefinch · goldfinch palette (theme.md). Red is the bird's face only; grey means "unverified" only. */
+/* provefinch · goldfinch palette (theme.md). Red is the bird's face only; grey means "unverified" only.
+   Green = you and your terminal. Violet = your coding agent. */
 @font-face { font-family: "Jersey 10"; src: url(fonts/jersey-10.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Atkinson Next"; src: url(fonts/atkinson-next.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Atkinson Mono"; src: url(fonts/atkinson-mono.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
@@ -22,6 +23,12 @@
   --term-text: #fcfcfa;
   --band: #282c3e;
   --mark: var(--gold);
+  --you: #7fe3b0;
+  --you-bg: #0c0f16;
+  --you-line: #3f9c74;
+  --bot: #cdb6ff;
+  --bot-bg: #33265f;
+  --bot-line: #9a78f0;
   --shadow: rgba(122, 90, 58, .35);
   --grid: rgba(122, 90, 58, .09);
   --hair: rgba(122, 90, 58, .32);
@@ -112,7 +119,7 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
 .hero-act .term { display: flex; align-items: center; }
 .hero .small { margin: .5rem 0 0; }
 
-/* ---------- the film: one window, four steps ---------- */
+/* ---------- the film: one window, five steps ---------- */
 [hidden] { display: none !important; }
 .film, .stills { margin-top: 1.3rem; }
 .film-head { position: relative; padding-right: 8.5rem; }
@@ -142,7 +149,25 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
 .win-film .pane { position: absolute; top: .8rem; bottom: .8rem; will-change: transform, opacity; }
 .ph { display: flex; align-items: center; gap: .55rem; margin: 0 0 .45rem; font: 600 .8rem var(--body); color: #c9cdd8; white-space: nowrap; }
 .ph-n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.who { flex: none; font: 600 .74rem var(--body); color: #fcfcfa; border: 1px solid #face62; border-radius: 999px; padding: .02rem .5rem; }
+.who { flex: none; font: 700 .74rem var(--body); border-radius: 999px; padding: .05rem .55rem; color: #0c0f16; background: var(--you); }
+.who-agent { background: var(--bot); }
+.ic { flex: none; shape-rendering: crispEdges; }
+/* you: a black, square terminal with a green prompt */
+.is-user { background: var(--you-bg); border: 1.5px solid var(--you-line); border-radius: 2px; }
+.is-user .ph { color: var(--you); }
+.is-user .pr { color: var(--you); font-weight: 700; }
+.is-user .caret { background: var(--you); }
+/* your agent: a violet, round chat */
+.is-agent { background: var(--bot-bg); border: 1.5px solid var(--bot-line); border-radius: 18px; padding: .6rem 1rem .8rem; }
+.is-agent .ph { color: var(--bot); }
+.is-agent .caret { background: var(--bot); }
+.say { width: fit-content; max-width: 94%; margin-left: auto; padding: .5rem .8rem .55rem; border-radius: 14px 14px 3px 14px; background: #4b3a86; color: #fcfcfa; font: 500 .95rem/1.42 var(--body); }
+.say p { margin: .2rem 0 0; overflow-wrap: anywhere; text-wrap: wrap; }
+.act { display: flex; align-items: center; gap: .5rem; margin: 0; font: 600 .95rem/1.4 var(--body); color: #fcfcfa; }
+.act::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--bot); }
+.say + .act { margin-top: .65rem; }
+.pane .run { margin-top: .5rem; padding: .5rem .75rem .55rem; border-radius: 10px; background: #211844; }
+.ask { display: none; }
 .pane pre { margin: 0; }
 .pane code { font-size: 1em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tl { display: block; }
@@ -181,16 +206,19 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
 .win-film .lab-cap { position: absolute; left: .8rem; right: .8rem; bottom: .75rem; text-align: center; will-change: transform, opacity; }
 
 /* desktop geometry of the film: panes move with transform and opacity only */
-.win-film .p-term { left: .8rem; width: calc(56% - 1.2rem); }
+.win-film .p-term, .win-film .p-agent { left: .8rem; width: calc(56% - 1.2rem); }
+.win-film .p-term .tg { left: .8rem; right: .8rem; top: 2.3rem; }
+.win-film .p-agent .tgs { position: absolute; left: 1rem; right: 1rem; top: 2.4rem; }
+.win-film .p-agent .ask { display: block; position: absolute; left: 1rem; right: 1rem; bottom: .85rem; margin: 0; padding: .4rem .9rem; border: 1.5px solid #7a62c4; border-radius: 999px; font: 500 .9rem/1.4 var(--body); color: #d9cff5; }
 .win-film .p-toml, .win-film .p-folder { left: calc(56% + .4rem); right: .8rem; }
 .win-film .p-folder { z-index: 1; }
 .win-film .p-doc { left: .8rem; width: calc(50% - 1.2rem); }
 .win-film .p-lab { bottom: 3.2rem; }
 .win-film .p-lab1 { left: .8rem; width: calc(50% - 1.2rem); z-index: 2; box-shadow: 10px 0 18px -8px rgba(0, 0, 0, .65); }
 .win-film .p-lab2 { left: calc(50% + .4rem); right: .8rem; }
-.win-film .p-toml, .win-film .p-folder, .win-film .p-doc, .win-film .p-lab, .win-film .lab-cap { opacity: 0; }
+.win-film .p-agent, .win-film .p-toml, .win-film .p-folder, .win-film .p-doc, .win-film .p-lab, .win-film .lab-cap { opacity: 0; }
 
-/* the four still windows: without JavaScript, or with reduced motion */
+/* the five still windows: without JavaScript, or with reduced motion */
 .stills { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem; }
 .still-t { margin: 0 0 .5rem; font: 800 1.35rem/1.2 var(--body); }
 .still-n { display: block; font: 600 .9rem var(--body); color: var(--text); opacity: .8; }
@@ -205,10 +233,13 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
 
 /* phone: the panes stack, one above the other */
 @media (max-width: 44rem) {
-  .win-film .wb { height: 31rem; }
-  .win-film .p-term, .win-film .p-toml, .win-film .p-folder, .win-film .p-doc, .win-film .p-lab1, .win-film .p-lab2 { left: .6rem; right: .6rem; width: auto; }
-  .win-film .p-term { bottom: auto; height: 7.5rem; }
-  .win-film .p-toml, .win-film .p-folder { top: 9rem; }
+  .win-film .wb { height: 32rem; }
+  .win-film .p-term, .win-film .p-agent, .win-film .p-toml, .win-film .p-folder, .win-film .p-doc, .win-film .p-lab1, .win-film .p-lab2 { left: .6rem; right: .6rem; width: auto; }
+  .win-film .p-term, .win-film .p-agent { bottom: auto; height: 13.8rem; }
+  .win-film .p-toml, .win-film .p-folder { top: 15rem; }
+  .win-film .p-agent .ask { display: none; }
+  .win-film .p-agent .tgs { left: .8rem; right: .8rem; }
+  .say { font-size: .9rem; max-width: 100%; }
   .win-film .p-lab1 { bottom: auto; height: calc(44% - 1.4rem); }
   .win-film .p-lab2 { top: calc(44% - .2rem); bottom: 3.4rem; }
   .wb { padding: .6rem; font-size: .8rem; }
@@ -217,7 +248,8 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
   .film-t { padding-right: 5rem; }
   .bird { right: .7rem; }
   .bird img { width: 60px; height: 60px; }
-  .rail li + li::before { padding: 0; }
+  .rail { gap: 0; flex-wrap: nowrap; }
+  .rail li + li::before { content: none; }
   .rail button { padding: .25rem .45rem; font-size: .95rem; }
   .rail .rf { left: .45rem; right: .45rem; }
 }
@@ -411,6 +443,14 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
 .msg { margin: .45rem 0 0; font-weight: 700; min-height: 1.6em; }
 .msg:empty { min-height: 0; margin: 0; }
 @media (max-width: 40rem) { .steps > li { padding-left: 0; } .steps > li::before { position: static; margin-bottom: .6rem; } .steps > li:not(:last-child)::after { display: none; } }
+
+/* where to type it: the same two looks as in the film */
+.tab { display: flex; width: fit-content; align-items: center; gap: .55rem; margin: 0; padding: .4rem .9rem .45rem; font: 700 .92rem/1.3 var(--body); }
+.tab-user { background: var(--you-bg); color: var(--you); border-radius: 2px 2px 0 0; }
+.tab-agent { background: var(--bot-bg); color: var(--bot); border-radius: 14px 14px 0 0; }
+.tab + .install .term { border-top-left-radius: 0 !important; }
+.tab-user + .install .term { background: var(--you-bg); }
+.tab-agent + .install .term { background: var(--bot-bg); border-bottom-left-radius: 14px !important; }
 
 /* states, and the only stamp */
 table { border-collapse: collapse; width: 100%; max-width: 46rem; margin: 0 0 1rem; }

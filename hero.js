@@ -1,6 +1,6 @@
-// provefinch hero: one window, four steps (CVE, Evidence, Draft, Proof).
+// provefinch hero: one window, five steps (CVE, Prompt, Evidence, Draft, Proof).
 // The film is drawn by render(T) from the time T alone: transform and opacity only.
-// Without JavaScript or with reduced motion, the four still windows stay on the page instead.
+// Without JavaScript or with reduced motion, the five still windows stay on the page instead.
 (function () {
   "use strict";
   var film = document.getElementById("film");
@@ -13,14 +13,17 @@
   document.documentElement.classList.add("anim");
   film.hidden = false;
 
-  var S = [0, 5.0, 10.5, 15.5], LIT = 17.9, FADE = 21.2, LOOP = 21.8;
-  var TITLES = ["Give it a CVE number", "It collects the evidence", "Your agent writes the draft", "You prove it in a lab"];
+  // R is the time of the film. The prompt step holds the other movements still for D seconds at HOLD:
+  // T = R before the hold, T = R - D after it.
+  var HOLD = 2.2, D = 3.5, RATE = .8; // RATE: 1 = full speed
+  var S = [0, 3.4, 8.5, 14.0, 19.0], LIT = 21.4, FADE = 24.7, LOOP = 25.3;
+  var TITLES = ["Give it a CVE number", "Give your agent the prompt", "It collects the evidence", "Your agent writes the draft", "You prove it in a lab"];
 
   var el = {};
-  ["wb", "p-term", "g1", "g2", "l1", "l2", "l3", "l4", "p-toml", "f0", "f1", "f2", "f3", "p-folder", "e0", "e1", "e2", "e3",
+  ["wb", "p-term", "p-agent", "gp", "a1", "g2", "l1", "l2", "l3", "l4", "p-toml", "f0", "f1", "f2", "f3", "p-folder", "e0", "e1", "e2", "e3",
    "t0", "t1", "p-doc", "stamp", "b0", "b1", "b2", "b3", "s0", "s1", "s2", "s3", "links", "k0", "k1", "k2", "k3",
    "p-lab1", "p-lab2", "q1", "q2", "lab-cap", "film-t", "rail", "pause"].forEach(function (id) { el[id] = $(id); });
-  var rf = [0, 1, 2, 3].map(function (i) { return $("rf" + i); });
+  var rf = [0, 1, 2, 3, 4].map(function (i) { return $("rf" + i); });
   var railLi = el.rail.children;
 
   // texts that are typed: keep the full text, then show a slice of it
@@ -81,18 +84,22 @@
   }
 
   var shownStep = -1, loops = 0;
-  function render(T) {
-    var n = narrow.matches, s = step(T), u, i;
+  function render(R) {
+    var T = R < HOLD ? R : Math.max(HOLD, R - D);
+    var n = narrow.matches, s = step(R), u, i;
 
     // the whole window fades out at the end of the loop, and in again at the start of the next one
-    el.wb.style.opacity = String(r2(loops > 0 && T < .4 ? k(T, 0, .4) : 1 - k(T, FADE, LOOP)));
+    el.wb.style.opacity = String(r2(loops > 0 && R < .4 ? k(R, 0, .4) : 1 - k(R, FADE, LOOP)));
 
-    // ---- step 1: the terminal, then cve.toml beside it
-    var split = n ? 0 : 39.3 * (1 - mv(T, 2.2, 2.85));
-    var termOut = k(T, 10.5, 10.95);
-    put(el["p-term"], split - 6 * termOut, 0, 1, 1 - termOut);
-    var g1Out = k(T, 5.0, 5.35);
-    put(el.g1, 0, -14 * g1Out, 1, 1 - g1Out);
+    // ---- steps 1 and 2: your terminal, then your agent with cve.toml beside it
+    // your terminal leaves to the left; your agent comes in from the right, in its own window
+    var split = n ? 0 : 39.3 * (1 - mv(T, 2.2, 2.85)), side = n ? 14 : 45;
+    var go = mv(R, S[1], S[1] + .6), come = k(R, S[1] + .1, S[1] + .85), agentOut = k(T, 10.5, 10.95);
+    put(el["p-term"], (n ? 0 : 39.3) - side * go, 0, 1, 1 - go);
+    put(el["p-agent"], split + side * (1 - come) - 6 * agentOut, 0, 1, come - agentOut);
+    var gpOut = k(T, 5.0, 5.35);
+    u = k(R, S[1] + .8, S[1] + 1.25); put(el.gp, 0, 14 * (1 - u) - 14 * gpOut, 1, u - gpOut);
+    u = k(T, 2.6, 2.95); put(el.a1, 0, 6 * (1 - u), 1, u);
     var done1 = type(cmd1, T, .35, 28);
     caret1.classList.toggle("on", T < 1.75);
     u = k(T, 1.75, 2.15); put(el.l2, 0, 6 * (1 - u), 1, u);
@@ -109,7 +116,7 @@
     // the folder takes the place of cve.toml: a cross-fade, rising 8 px
     put(el["p-folder"], toCentre + 8 * folderOut, 8 * (1 - u), 1, u - folderHide);
     u = k(T, 5.35, 5.75); put(el.g2, 0, 10 * (1 - u), 1, u);
-    type(cmd2, T, 5.6, 28);
+    type(cmd2, T, 5.6, 40);
     caret2.classList.toggle("on", T >= 5.6 && T < 9.75);
     for (i = 0; i < 4; i++) {
       u = k(T, EV_AT[i], EV_AT[i] + .55);
@@ -151,24 +158,24 @@
     u = k(T, 17.4, 17.9); put(el["lab-cap"], 0, 6 * (1 - u), 1, u);
 
     // ---- the rail and the title
-    for (i = 0; i < 4; i++) {
-      var end = i < 3 ? S[i + 1] : LIT;
-      var f = T >= LIT ? 1 : clamp01((T - S[i]) / (end - S[i]));
+    for (i = 0; i < S.length; i++) {
+      var end = i < S.length - 1 ? S[i + 1] : LIT;
+      var f = R >= LIT ? 1 : clamp01((R - S[i]) / (end - S[i]));
       rf[i].style.transform = "scaleX(" + r2(f) + ")";
       railLi[i].classList.toggle("on", i === s);
       var b = railLi[i].querySelector("button");
       if (i === s) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     }
     if (s !== shownStep) { if (shownStep >= 0) hop(); shownStep = s; el["film-t"].textContent = TITLES[s]; }
-    u = k(T, S[s], S[s] + .45);
-    put(el["film-t"], 0, 6 * (1 - u), 1, s === 0 && loops === 0 && T < .45 ? 1 : u);
+    u = k(R, S[s], S[s] + .45);
+    put(el["film-t"], 0, 6 * (1 - u), 1, s === 0 && loops === 0 && R < .45 ? 1 : u);
   }
 
   // ---- playing
   var T = 0, playing = false, wanted = true, last = 0, raf = 0;
   function frame(now) {
     if (!playing) return;
-    T += Math.min(.1, (now - last) / 1000);
+    T += Math.min(.1, (now - last) / 1000) * RATE;
     last = now;
     if (T >= LOOP) { T = 0; loops++; }
     render(T);
@@ -183,7 +190,7 @@
   function stop() { playing = false; cancelAnimationFrame(raf); el.pause.textContent = "Play"; }
   function seek(s) {
     loops = Math.max(loops, 1);
-    T = wanted ? S[s] + .01 : (s < 3 ? S[s + 1] - .05 : FADE - .3);
+    T = wanted ? S[s] + .01 : (s < S.length - 1 ? S[s + 1] - .05 : FADE - .3);
     render(T);
   }
 
@@ -192,7 +199,7 @@
     btn.addEventListener("click", function () { seek(+btn.getAttribute("data-s")); });
   });
   film.addEventListener("keydown", function (ev) {
-    if (ev.key === "ArrowRight") { seek(Math.min(3, step(T) + 1)); ev.preventDefault(); }
+    if (ev.key === "ArrowRight") { seek(Math.min(S.length - 1, step(T) + 1)); ev.preventDefault(); }
     if (ev.key === "ArrowLeft") { seek(Math.max(0, step(T) - 1)); ev.preventDefault(); }
   });
   function relayout() { linksFor = ""; render(T); }
