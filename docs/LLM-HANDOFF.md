@@ -54,6 +54,26 @@ If OSV has no record, `init` still works without `--offline`; `seed-osv.json`
 is simply absent and the prompt tells the model to find the advisory with its
 own search.
 
+### One-session chaining (optional)
+
+A capable coding harness can run the whole chain in the same session. After
+`init`, give it this wrapper:
+
+```text
+Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run `cve-casefile new cve.toml --out ../case-output`, open that generated folder, read its LLM-PROMPT.md, and complete README.md. If Docker/OrbStack is available, run the PoC, record the real results in LLM-VERIFY-PROMPT.md, and follow that prompt too. Never invent verification results: if you cannot run a step for real, stop and report what remains.
+```
+
+This works because every handoff is a file in the workspace. It requires file
+read/write, terminal, and search; lab verification additionally requires
+Docker/OrbStack or an equivalent environment. `LLM-CONFIG-PROMPT.md` ends with
+a deliberate stop after `cve.toml` validates, so the wrapper is what tells the
+agent to continue; a model that follows the stop literally can be given the
+remaining steps as a follow-up in the same session.
+
+Keep the human gate: review `cve.toml`, the generated README, and any claimed
+verification before publishing. If the agent cannot run the PoC, the case stays
+`Draft — unverified`.
+
 ## 1. Generate the case file
 
 ```bash

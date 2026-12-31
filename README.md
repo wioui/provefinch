@@ -81,6 +81,29 @@ the advisory with its own search.
 `init` accepts `--out`, `--force`, and `--offline`, and prints the exact next
 commands when it finishes.
 
+### One-session workflow (capable coding harness)
+
+The steps above are deliberately small and modular. If your harness can read and
+write files, run terminal commands, search the web, and use Docker/OrbStack, you
+can ask the agent to chain the whole flow in one session after `init`:
+
+```text
+Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run `cve-casefile new cve.toml --out ../case-output`, open that generated folder, read its LLM-PROMPT.md, and complete README.md. If Docker/OrbStack is available, run the PoC, record the real results in LLM-VERIFY-PROMPT.md, and follow that prompt too. Never invent verification results: if you cannot run a step for real, stop and report what remains.
+```
+
+`LLM-CONFIG-PROMPT.md` deliberately ends with a stop after `cve.toml` validates;
+the wrapper above explicitly tells the agent to continue. If a model follows the
+stop literally, send the remaining steps as a follow-up in the same session.
+
+This is possible, not automatic:
+
+- The harness needs file access, a terminal, and web/GitHub search. A chat-only
+  model can do the research but cannot run `cve-casefile new` or the lab.
+- Verification requires a real environment. If the agent cannot run Docker,
+  OrbStack, or the PoC, it must leave the case as `Draft — unverified` and say so.
+- Review `cve.toml` and the generated README before publishing. The model can
+  still pick a fork, miss a backport fix commit, or overstate a result.
+
 ## Quick start
 
 Requires Rust 1.85 or newer.

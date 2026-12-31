@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   complete `product`, `repo`, `fix_commits`, `title`, `type`, `description`,
   version ranges, and requirements.
 - Clear post-`init` terminal reminders with the exact next commands.
+- Documented the optional one-session workflow for capable coding harnesses
+  (file + terminal + search + Docker/OrbStack), including the exact wrapper
+  prompt and its limits.
 - OSV commit extraction now finds fix commits even when GitHub labels them
   `WEB` instead of `FIX`.
 - `LLM-PROMPT.md` handoff: a provider-agnostic prompt that asks your own harness
