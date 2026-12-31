@@ -16,6 +16,7 @@ use serde_json::Value;
 use crate::error::{Error, Result};
 use crate::osv;
 use crate::render;
+use crate::report::Report;
 
 const LLM_CONFIG_PROMPT_TEMPLATE: &str = include_str!("../templates/LLM-CONFIG-PROMPT.md");
 
@@ -48,6 +49,7 @@ pub struct InitOutcome {
     pub dir: PathBuf,
     pub target_id: String,
     pub has_osv: bool,
+    pub warnings: Vec<String>,
 }
 
 fn normalize_ghsa(value: &str) -> String {
@@ -291,6 +293,7 @@ fn is_provefinch_seed(out_dir: &Path) -> bool {
 
 /// Create a seed config and an LLM research prompt for a CVE/GHSA/input URL.
 pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Result<InitOutcome> {
+    let mut report = Report::new();
     let mut target = parse_target(input)?;
 
     let osv = if offline {
@@ -308,7 +311,7 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
         {
             candidates.push(target.id.clone());
         }
-        osv::fetch_osv_by_ids(&candidates)?
+        osv::fetch_osv_by_ids(&candidates, &mut report)?
     };
 
     apply_osv(&mut target, osv.as_ref());
@@ -338,7 +341,10 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
     let generated_at = Utc::now().format("%Y-%m-%d").to_string();
     let fix_commits = osv
         .as_ref()
-        .map(osv::fix_commits_from_osv)
+        .map(|record| match &target.repo_hint {
+            Some(repo) => osv::fix_commits_for_repo(record, repo),
+            None => osv::fix_commits_from_osv(record),
+        })
         .unwrap_or_default();
     let cwe = osv
         .as_ref()
@@ -352,8 +358,8 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
         let existing = fs::read_to_string(&seed_path)?;
         if existing != seed {
             fs::write(out_dir.join("cve.generated.toml"), seed)?;
-            eprintln!(
-                "warning: kept existing cve.toml because it differs from the new seed; wrote cve.generated.toml"
+            report.warn(
+                "kept existing cve.toml because it differs from the new seed; wrote cve.generated.toml",
             );
         } else {
             fs::write(&seed_path, seed)?;
@@ -374,6 +380,7 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
         dir: fs::canonicalize(&out_dir)?,
         target_id: target.id,
         has_osv: osv.is_some(),
+        warnings: report.warnings,
     })
 }
 

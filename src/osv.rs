@@ -8,14 +8,18 @@ use serde_json::Value;
 use crate::config::Config;
 use crate::error::Result;
 use crate::http;
+use crate::report::Report;
 
 const OSV_BASE: &str = "https://api.osv.dev/v1/vulns";
 
 static GHSA_IN_TEXT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}").expect("valid GHSA regex")
 });
-static FIX_COMMIT_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)/([0-9a-f]{7,40})(?:[?#].*)?$").expect("valid commit URL regex")
+static GITHUB_COMMIT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/commit/([0-9a-f]{7,40})/?$",
+    )
+    .expect("valid GitHub commit URL regex")
 });
 
 pub fn ghsa_from_text(value: &str) -> Option<String> {
@@ -33,7 +37,7 @@ pub fn ghsa_from_text(value: &str) -> Option<String> {
 ///
 /// Network errors are reported as warnings and treated as "no OSV data", so a
 /// case file can still be generated from the config alone.
-pub fn fetch_osv(config: &Config) -> Result<Option<Value>> {
+pub fn fetch_osv(config: &Config, report: &mut Report) -> Result<Option<Value>> {
     let mut candidates = Vec::new();
     if let Some(advisory) = &config.advisory {
         if let Some(ghsa) = ghsa_from_text(advisory) {
@@ -47,14 +51,14 @@ pub fn fetch_osv(config: &Config) -> Result<Option<Value>> {
         candidates.push(config.id.clone());
     }
 
-    fetch_osv_by_ids(&candidates)
+    fetch_osv_by_ids(&candidates, report)
 }
 
 /// Fetch the first available OSV record for a list of identifiers.
 ///
 /// This is also used by `provefinch init`, where the input may be a CVE ID,
 /// a GHSA ID, or an advisory URL rather than a complete config.
-pub fn fetch_osv_by_ids(identifiers: &[String]) -> Result<Option<Value>> {
+pub fn fetch_osv_by_ids(identifiers: &[String], report: &mut Report) -> Result<Option<Value>> {
     let mut seen = Vec::new();
     for identifier in identifiers {
         if identifier.is_empty()
@@ -70,43 +74,86 @@ pub fn fetch_osv_by_ids(identifiers: &[String]) -> Result<Option<Value>> {
         match http::get_text(&url) {
             Ok(body) => match serde_json::from_str::<Value>(&body) {
                 Ok(value) if value.is_object() => return Ok(Some(value)),
-                Ok(_) => eprintln!("warning: OSV returned a non-object payload for {identifier}"),
-                Err(error) => {
-                    eprintln!("warning: OSV returned invalid JSON for {identifier}: {error}")
-                }
+                Ok(_) => report.warn(format!(
+                    "OSV returned a non-object payload for {identifier}"
+                )),
+                Err(error) => report.warn(format!(
+                    "OSV returned invalid JSON for {identifier}: {error}"
+                )),
             },
-            Err(error) => eprintln!("warning: OSV lookup failed for {identifier}: {error}"),
+            Err(error) => report.warn(format!("OSV lookup failed for {identifier}: {error}")),
         }
     }
 
     Ok(None)
 }
 
-/// Pull commit SHAs out of an OSV record's references.
-///
-/// GitHub advisories often label fix commits as `WEB` references rather than
-/// `FIX`; scanning every `/commit/<sha>` reference catches both styles.
-pub fn fix_commits_from_osv(osv: &Value) -> Vec<String> {
-    let mut commits = Vec::new();
+/// GitHub commit references in an OSV record, as `(repo, lowercase sha)`.
+fn commit_references(osv: &Value) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
     let Some(references) = osv.get("references").and_then(Value::as_array) else {
-        return commits;
+        return found;
     };
 
     for reference in references {
         let Some(url) = reference.get("url").and_then(Value::as_str) else {
             continue;
         };
-        let url = url.trim_end_matches('/');
-        if let Some(captures) = FIX_COMMIT_RE.captures(url) {
-            if let Some(sha) = captures.get(1) {
-                let sha = sha.as_str().to_ascii_lowercase();
-                if !commits.contains(&sha) {
-                    commits.push(sha);
-                }
-            }
+        let Some(captures) = GITHUB_COMMIT_RE.captures(url.trim()) else {
+            continue;
+        };
+        let repo = captures[1].to_string();
+        let sha = captures[2].to_ascii_lowercase();
+        if !found.iter().any(|(existing_repo, existing_sha)| {
+            existing_repo.eq_ignore_ascii_case(&repo) && existing_sha == &sha
+        }) {
+            found.push((repo, sha));
         }
     }
 
+    found
+}
+
+/// Repositories named by GitHub commit URLs in an OSV record, in first-seen order.
+pub fn github_commit_repos(osv: &Value) -> Vec<String> {
+    let mut repos: Vec<String> = Vec::new();
+    for (repo, _) in commit_references(osv) {
+        if !repos
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(&repo))
+        {
+            repos.push(repo);
+        }
+    }
+    repos
+}
+
+/// Pull commit SHAs out of `github.com/<repo>/commit/<sha>` references only.
+///
+/// GitHub advisories often label fix commits as `WEB` references rather than
+/// `FIX`; scanning every matching `/commit/<sha>` reference catches both styles
+/// while ignoring forks and other repositories.
+pub fn fix_commits_for_repo(osv: &Value, repo: &str) -> Vec<String> {
+    let repo = repo.trim();
+    let mut commits = Vec::new();
+    for (found_repo, sha) in commit_references(osv) {
+        if found_repo.eq_ignore_ascii_case(repo) && !commits.contains(&sha) {
+            commits.push(sha);
+        }
+    }
+    commits
+}
+
+/// Pull commit SHAs from GitHub commit references, whatever repository they name.
+///
+/// Used by `init`, where the repository may not be known yet.
+pub fn fix_commits_from_osv(osv: &Value) -> Vec<String> {
+    let mut commits = Vec::new();
+    for (_, sha) in commit_references(osv) {
+        if !commits.contains(&sha) {
+            commits.push(sha);
+        }
+    }
     commits
 }
 
@@ -243,11 +290,42 @@ mod tests {
             ]
         });
         assert_eq!(
+            fix_commits_for_repo(&record, "acme/app"),
+            vec![
+                "1111111111111111111111111111111111111111",
+                "2222222222222222222222222222222222222222"
+            ]
+        );
+        assert_eq!(
             fix_commits_from_osv(&record),
             vec![
                 "1111111111111111111111111111111111111111",
                 "2222222222222222222222222222222222222222"
             ]
+        );
+    }
+
+    #[test]
+    fn keeps_commit_references_only_from_the_configured_repo() {
+        let record = json!({
+            "references": [
+                {"type": "WEB", "url": "https://github.com/upstream/app/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+                {"type": "WEB", "url": "https://github.com/fork/app/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+                {"type": "WEB", "url": "https://example.com/upstream/app/commit/cccccccccccccccccccccccccccccccccccccccc"},
+                {"type": "WEB", "url": "https://github.com/upstream/app/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/"}
+            ]
+        });
+        assert_eq!(
+            fix_commits_for_repo(&record, "upstream/app"),
+            vec!["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+        );
+        assert_eq!(
+            fix_commits_for_repo(&record, "fork/app"),
+            vec!["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+        );
+        assert_eq!(
+            github_commit_repos(&record),
+            vec!["upstream/app", "fork/app"]
         );
     }
 }

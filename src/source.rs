@@ -16,6 +16,7 @@ use crate::config::Config;
 use crate::error::Result;
 use crate::http;
 use crate::patch::{ChangedFile, CommitEvidence, FileCategory};
+use crate::report::Report;
 use crate::util::encode_path;
 
 /// Do not pull enormous generated or vendored files into the evidence folder.
@@ -233,14 +234,18 @@ fn fetch_source_file(
     path: &str,
     seen: &mut HashSet<String>,
     sources: &mut Vec<SourceFile>,
+    report: &mut Report,
 ) {
     if !seen.insert(path.to_string()) {
         return;
     }
     if !is_safe_relative_path(path) {
-        eprintln!(
-            "warning: skipping unsafe source path '{}'",
-            display_path_for_warning(path)
+        let display = display_path_for_warning(path);
+        report.warn(format!("skipping unsafe source path '{display}'"));
+        report.missing(
+            "source file",
+            format!("{display} at {}", commit.short_sha()),
+            "unsafe path",
         );
         return;
     }
@@ -265,17 +270,29 @@ fn fetch_source_file(
             });
         }
         Ok(content) => {
-            eprintln!(
-                "warning: source file {} is too large ({} bytes); skipping",
-                display_path_for_warning(path),
+            let display = display_path_for_warning(path);
+            report.warn(format!(
+                "source file {} is too large ({} bytes); skipping",
+                display,
                 content.len()
+            ));
+            report.missing(
+                "source file",
+                format!("{display} at {}", commit.short_sha()),
+                format!("too large ({} bytes)", content.len()),
             );
         }
         Err(error) => {
-            eprintln!(
-                "warning: could not fetch source {} at {}: {error}",
-                display_path_for_warning(path),
+            let display = display_path_for_warning(path);
+            report.warn(format!(
+                "could not fetch source {} at {}: {error}",
+                display,
                 commit.short_sha()
+            ));
+            report.missing(
+                "source file",
+                format!("{display} at {}", commit.short_sha()),
+                error.to_string(),
             );
         }
     }
@@ -290,6 +307,7 @@ pub fn fetch_source_files(
     commits: &[CommitEvidence],
     advisory_text: Option<&str>,
     offline: bool,
+    report: &mut Report,
 ) -> Vec<SourceFile> {
     let mut sources = Vec::new();
     if offline {
@@ -306,10 +324,10 @@ pub fn fetch_source_files(
         let mut seen = HashSet::new();
 
         for file in relevant_files(commit) {
-            fetch_source_file(config, commit, &file.path, &mut seen, &mut sources);
+            fetch_source_file(config, commit, &file.path, &mut seen, &mut sources, report);
         }
         for path in &advisory_paths {
-            fetch_source_file(config, commit, path, &mut seen, &mut sources);
+            fetch_source_file(config, commit, path, &mut seen, &mut sources, report);
         }
     }
 

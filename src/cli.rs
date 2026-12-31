@@ -78,11 +78,15 @@ pub struct GithubArgs {
     pub path: PathBuf,
 }
 
-pub fn run(cli: Cli) -> Result<()> {
+/// Run the selected command and return the process exit code.
+///
+/// `Ok(0)` means everything succeeded, `Ok(1)` means the case file was written
+/// but some evidence could not be fetched, and `Err(_)` is an error (exit 2).
+pub fn run(cli: Cli) -> Result<u8> {
     match cli.command {
-        Commands::Init(args) => run_init(&args),
+        Commands::Init(args) => run_init(&args).map(|()| 0),
         Commands::New(args) => run_new(&args),
-        Commands::Github(args) => run_github(&args),
+        Commands::Github(args) => run_github(&args).map(|()| 0),
     }
 }
 
@@ -125,9 +129,9 @@ fn load_config_from_path(path: &Path) -> Result<Config> {
     }
 }
 
-fn run_new(args: &NewArgs) -> Result<()> {
+fn run_new(args: &NewArgs) -> Result<u8> {
     let config = Config::load(&args.config)?;
-    let out_dir = casefile::generate(
+    let outcome = casefile::generate(
         &config,
         &args.config,
         args.out.as_deref(),
@@ -136,7 +140,7 @@ fn run_new(args: &NewArgs) -> Result<()> {
         args.no_source_snapshot,
     )?;
 
-    println!("Created {}", out_dir.display());
+    println!("Created {}", outcome.dir.display());
     println!();
     println!("Next:");
     println!("  1. Read evidence/README.md and the vendor advisory.");
@@ -144,7 +148,14 @@ fn run_new(args: &NewArgs) -> Result<()> {
     println!("  3. Review the draft, reproduce the PoC, then fill and run LLM-VERIFY-PROMPT.md.");
     println!("  4. Apply the repository metadata in GITHUB.md.");
     println!("  5. Complete CHECKLIST.md, remove the draft status, and publish.");
-    Ok(())
+    let missing = outcome.report.missing.len();
+    if missing > 0 {
+        println!();
+        println!("Incomplete: {missing} pieces of evidence missing (see above)");
+        Ok(1)
+    } else {
+        Ok(0)
+    }
 }
 
 fn run_github(args: &GithubArgs) -> Result<()> {

@@ -9,6 +9,7 @@ pub mod init;
 pub mod osv;
 pub mod patch;
 pub mod render;
+pub mod report;
 pub mod seo;
 pub mod source;
 pub mod util;

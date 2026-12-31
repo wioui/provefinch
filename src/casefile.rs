@@ -13,6 +13,7 @@ use crate::http;
 use crate::osv;
 use crate::patch::{self, CommitEvidence, FileCategory};
 use crate::render;
+use crate::report::Report;
 use crate::seo;
 use crate::source::{self, SourceFile};
 use crate::util::{encode_path, escape_cell};
@@ -26,6 +27,12 @@ const SECURITY_TEMPLATE: &str = "# Security\n\nThis case file reproduces a publi
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+#[derive(Debug, Clone)]
+pub struct GenerationOutcome {
+    pub dir: PathBuf,
+    pub report: Report,
+}
+
 pub fn generate(
     config: &Config,
     config_path: &Path,
@@ -33,7 +40,8 @@ pub fn generate(
     force: bool,
     offline: bool,
     no_source_snapshot: bool,
-) -> Result<PathBuf> {
+) -> Result<GenerationOutcome> {
+    let mut report = Report::new();
     let mut out_dir = match out {
         Some(path) => path.to_path_buf(),
         None => PathBuf::from(config.repo_name()),
@@ -69,20 +77,34 @@ pub fn generate(
     let osv = if offline {
         None
     } else {
-        osv::fetch_osv(config)?
+        osv::fetch_osv(config, &mut report)?
     };
+    if osv.is_none() && !offline {
+        let where_ = match &config.advisory {
+            Some(advisory) => format!("{} ({advisory})", config.id),
+            None => config.id.clone(),
+        };
+        report.missing(
+            "OSV record",
+            where_,
+            "lookup failed or record not found on osv.dev",
+        );
+    }
 
     let commit_shas = if config.fix_commits.is_empty() {
         osv.as_ref()
-            .map(osv::fix_commits_from_osv)
+            .map(|record| osv::fix_commits_for_repo(record, &config.repo))
             .unwrap_or_default()
     } else {
         config.fix_commits.clone()
     };
-    if commit_shas.is_empty() {
-        eprintln!("warning: no fix commit was supplied and none could be derived from OSV");
+    if let Some(record) = osv.as_ref() {
+        check_osv_references(config, record, &commit_shas, &mut report);
     }
-    let commits = collect_commits(config, &commit_shas, offline);
+    if commit_shas.is_empty() {
+        report.warn("no fix commit was supplied and none could be derived from OSV");
+    }
+    let commits = collect_commits(config, &commit_shas, offline, &mut report);
     let advisory_text = osv.as_ref().map(|record| {
         format!(
             "{}\n{}",
@@ -93,7 +115,13 @@ pub fn generate(
     let source_files = if no_source_snapshot {
         collect_source_links(config, &commits, advisory_text.as_deref())
     } else {
-        source::fetch_source_files(config, &commits, advisory_text.as_deref(), offline)
+        source::fetch_source_files(
+            config,
+            &commits,
+            advisory_text.as_deref(),
+            offline,
+            &mut report,
+        )
     };
 
     let (advisory_url, advisory_label) = osv::resolve_advisory(config, osv.as_ref());
@@ -109,12 +137,61 @@ pub fn generate(
         &advisory_label,
         &generated_at,
         no_source_snapshot,
+        &mut report,
     )?;
 
-    Ok(fs::canonicalize(&out_dir)?)
+    Ok(GenerationOutcome {
+        dir: fs::canonicalize(&out_dir)?,
+        report,
+    })
 }
 
-fn collect_commits(config: &Config, shas: &[String], offline: bool) -> Vec<CommitEvidence> {
+fn sha_matches(left: &str, right: &str) -> bool {
+    let left = left.to_ascii_lowercase();
+    let right = right.to_ascii_lowercase();
+    left.starts_with(&right) || right.starts_with(&left)
+}
+
+/// Warn when OSV names a different repository or extra commits not in the config.
+fn check_osv_references(
+    config: &Config,
+    osv: &Value,
+    used_commits: &[String],
+    report: &mut Report,
+) {
+    let repos = osv::github_commit_repos(osv);
+    if !repos.is_empty()
+        && !repos
+            .iter()
+            .any(|repo| repo.eq_ignore_ascii_case(&config.repo))
+    {
+        report.warn(format!(
+            "no repository named in the OSV commit URLs matches repo {} (OSV names {})",
+            config.repo,
+            repos.join(", ")
+        ));
+    }
+
+    let extra: Vec<String> = osv::fix_commits_for_repo(osv, &config.repo)
+        .into_iter()
+        .filter(|sha| !used_commits.iter().any(|used| sha_matches(sha, used)))
+        .collect();
+    if !extra.is_empty() {
+        report.warn(format!(
+            "OSV lists {} commit(s) for {} that are not in fix_commits: {}",
+            extra.len(),
+            config.repo,
+            extra.join(", ")
+        ));
+    }
+}
+
+fn collect_commits(
+    config: &Config,
+    shas: &[String],
+    offline: bool,
+    report: &mut Report,
+) -> Vec<CommitEvidence> {
     let mut commits = Vec::new();
     for sha in shas {
         let mut evidence = CommitEvidence::new(sha.clone());
@@ -124,8 +201,20 @@ fn collect_commits(config: &Config, shas: &[String], offline: bool) -> Vec<Commi
                 Ok(patch) if patch.contains("diff --git ") => {
                     evidence = patch::parse_commit_patch(&patch, sha);
                 }
-                Ok(_) => eprintln!("warning: commit {sha} did not return a patch (is it public?)"),
-                Err(error) => eprintln!("warning: could not fetch commit {sha}: {error}"),
+                Ok(_) => {
+                    report.warn(format!(
+                        "commit {sha} did not return a patch (is it public?)"
+                    ));
+                    report.missing(
+                        "fix commit",
+                        sha.clone(),
+                        "response did not contain a patch",
+                    );
+                }
+                Err(error) => {
+                    report.warn(format!("could not fetch commit {sha}: {error}"));
+                    report.missing("fix commit", sha.clone(), error.to_string());
+                }
             }
         }
         commits.push(evidence);
@@ -497,7 +586,11 @@ fn source_evidence_link(source: &SourceFile) -> String {
     format!("source/{}/{}", source.short_sha, encode_path(&source.path))
 }
 
-fn render_source_files_list(source_files: &[SourceFile], links_only: bool) -> String {
+fn render_source_files_list(
+    source_files: &[SourceFile],
+    links_only: bool,
+    report: &mut Report,
+) -> String {
     if source_files.is_empty() {
         return if links_only {
             "- No source files were linked (offline run or download failure). Rely on the patch and advisory."
@@ -515,8 +608,8 @@ fn render_source_files_list(source_files: &[SourceFile], links_only: bool) -> St
             {
                 true
             } else {
-                eprintln!(
-                    "warning: dropping a source path that contains a backtick or control character from LLM-PROMPT.md"
+                report.warn(
+                    "dropping a source path that contains a backtick or control character from LLM-PROMPT.md",
                 );
                 false
             }
@@ -548,6 +641,7 @@ fn build_llm_prompt_values(
     advisory_label: &str,
     generated_at: &str,
     no_source_snapshot: bool,
+    report: &mut Report,
 ) -> HashMap<String, String> {
     let mut values = build_readme_values(
         config,
@@ -559,7 +653,7 @@ fn build_llm_prompt_values(
     );
     values.insert(
         "SOURCE_FILES".to_string(),
-        render_source_files_list(source_files, no_source_snapshot),
+        render_source_files_list(source_files, no_source_snapshot, report),
     );
     values.insert(
         "SOURCE_READ_LIST".to_string(),
@@ -600,6 +694,7 @@ fn build_evidence_readme(
     advisory_label: &str,
     generated_at: &str,
     no_source_snapshot: bool,
+    report: &mut Report,
 ) -> String {
     let mut lines: Vec<String> = vec![
         format!("# Evidence — {}", config.id),
@@ -679,8 +774,8 @@ fn build_evidence_readme(
             lines.push(String::new());
             for file in files {
                 if !source::is_safe_display_path(&file.path) {
-                    eprintln!(
-                        "warning: dropping a changed-file path that contains a backtick or control character from evidence/README.md"
+                    report.warn(
+                        "dropping a changed-file path that contains a backtick or control character from evidence/README.md",
                     );
                     continue;
                 }
@@ -725,8 +820,8 @@ fn build_evidence_readme(
             if !source::is_safe_display_path(&source.path)
                 || (!no_source_snapshot && !source::is_safe_display_path(&source.local_path))
             {
-                eprintln!(
-                    "warning: dropping a source path that contains a backtick or control character from evidence/README.md"
+                report.warn(
+                    "dropping a source path that contains a backtick or control character from evidence/README.md",
                 );
                 continue;
             }
@@ -890,6 +985,7 @@ fn write_output(
     advisory_label: &str,
     generated_at: &str,
     no_source_snapshot: bool,
+    report: &mut Report,
 ) -> Result<()> {
     let mut values = build_readme_values(
         config,
@@ -927,6 +1023,7 @@ fn write_output(
         advisory_label,
         generated_at,
         no_source_snapshot,
+        report,
     );
     let llm_prompt = render::render_template(LLM_PROMPT_TEMPLATE, &llm_values)?;
     let llm_verify_prompt = render::render_template(LLM_VERIFY_PROMPT_TEMPLATE, &values)?;
@@ -939,6 +1036,7 @@ fn write_output(
         advisory_label,
         generated_at,
         no_source_snapshot,
+        report,
     );
 
     let readme_path = out_dir.join("README.md");
@@ -946,8 +1044,8 @@ fn write_output(
         let existing = fs::read_to_string(&readme_path)?;
         if existing != readme {
             fs::write(out_dir.join("README.generated.md"), readme)?;
-            eprintln!(
-                "warning: kept existing README.md because it differs from the generated draft; wrote README.generated.md"
+            report.warn(
+                "kept existing README.md because it differs from the generated draft; wrote README.generated.md",
             );
         } else {
             fs::write(&readme_path, readme)?;
@@ -1021,9 +1119,52 @@ mod tests {
     #[test]
     fn drops_paths_with_backticks_or_control_characters_from_rendered_lists() {
         let sources = vec![source_file("src/ok.rs"), source_file("src/bad`name\n.rs")];
-        let rendered = render_source_files_list(&sources, false);
+        let mut report = Report::new();
+        let rendered = render_source_files_list(&sources, false, &mut report);
         assert!(rendered.contains("src/ok.rs"));
         assert!(!rendered.contains("bad"));
         assert!(!rendered.contains("`name"));
+    }
+
+    #[test]
+    fn warns_when_osv_names_another_repo_or_extra_commits() {
+        let config = Config::parse(
+            r#"
+id = "CVE-2025-68613"
+product = "n8n"
+repo = "n8n-io/n8n"
+fix_commits = ["08f332015153decdda3c37ad4fcb9f7ba13a7c79"]
+"#,
+        )
+        .expect("config");
+        let osv = json!({
+            "references": [
+                {"type": "WEB", "url": "https://github.com/n8n-io/n8n/commit/08f332015153decdda3c37ad4fcb9f7ba13a7c79"},
+                {"type": "WEB", "url": "https://github.com/n8n-io/n8n/commit/1c933358acef527ff61466e53268b41a04be1000"},
+                {"type": "WEB", "url": "https://github.com/n8n-io/n8n/commit/39a2d1d60edde89674ca96dcbb3eb076ffff6316"}
+            ]
+        });
+        let mut report = Report::new();
+        check_osv_references(&config, &osv, &config.fix_commits, &mut report);
+        assert_eq!(report.warnings.len(), 1);
+        assert!(report.warnings[0].contains("not in fix_commits"));
+        assert!(report.warnings[0].contains("1c933358acef"));
+        assert!(report.warnings[0].contains("39a2d1d60edd"));
+
+        let wrong_repo = Config::parse(
+            r#"
+id = "CVE-2025-68613"
+product = "n8n"
+repo = "n8n-io/n8n-does-not-exist"
+"#,
+        )
+        .expect("config");
+        let mut report = Report::new();
+        check_osv_references(&wrong_repo, &osv, &[], &mut report);
+        assert_eq!(report.warnings.len(), 1);
+        assert!(
+            report.warnings[0].contains("no repository named in the OSV commit URLs matches repo")
+        );
+        assert!(report.warnings[0].contains("n8n-io/n8n"));
     }
 }
