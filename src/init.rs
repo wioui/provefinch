@@ -283,6 +283,12 @@ fn render_config_prompt(
     render::render_template(LLM_CONFIG_PROMPT_TEMPLATE, &values)
 }
 
+fn is_provefinch_seed(out_dir: &Path) -> bool {
+    fs::read_to_string(out_dir.join("cve.toml"))
+        .map(|text| text.starts_with("# provefinch init seed — "))
+        .unwrap_or(false)
+}
+
 /// Create a seed config and an LLM research prompt for a CVE/GHSA/input URL.
 pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Result<InitOutcome> {
     let mut target = parse_target(input)?;
@@ -318,8 +324,13 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
         if !out_dir.is_dir() {
             return Err(Error::OutputNotDirectory(out_dir));
         }
-        if fs::read_dir(&out_dir)?.next().is_some() && !force {
-            return Err(Error::OutputExists(out_dir));
+        if fs::read_dir(&out_dir)?.next().is_some() {
+            if !force {
+                return Err(Error::OutputExists(out_dir));
+            }
+            if !is_provefinch_seed(&out_dir) {
+                return Err(Error::UnsafeForce(out_dir));
+            }
         }
     }
     fs::create_dir_all(&out_dir)?;
@@ -336,7 +347,20 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
     let seed = render_seed_toml(&target, &fix_commits, &cwe, &generated_at);
     let prompt = render_config_prompt(&target, osv.as_ref(), &generated_at)?;
 
-    fs::write(out_dir.join("cve.toml"), seed)?;
+    let seed_path = out_dir.join("cve.toml");
+    if seed_path.exists() {
+        let existing = fs::read_to_string(&seed_path)?;
+        if existing != seed {
+            fs::write(out_dir.join("cve.generated.toml"), seed)?;
+            eprintln!(
+                "warning: kept existing cve.toml because it differs from the new seed; wrote cve.generated.toml"
+            );
+        } else {
+            fs::write(&seed_path, seed)?;
+        }
+    } else {
+        fs::write(&seed_path, seed)?;
+    }
     fs::write(out_dir.join("LLM-CONFIG-PROMPT.md"), prompt)?;
 
     let osv_path = out_dir.join("seed-osv.json");

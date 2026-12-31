@@ -208,12 +208,159 @@ fn refuses_to_overwrite_unless_forced() {
         "--offline",
         "--force",
     ]);
-    assert!(output.status.success());
-    assert!(out_dir.join("README.md").exists());
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("refusing --force"));
     assert_eq!(
         fs::read_to_string(out_dir.join("keep.txt")).unwrap(),
         "do not delete"
     );
+    assert!(!out_dir.join("README.md").exists());
+
+    fs::write(
+        out_dir.join("cve.json"),
+        r#"{"generated_by": "someone else"}"#,
+    )
+    .unwrap();
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--force",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("refusing --force"));
+    assert!(!out_dir.join("README.md").exists());
+}
+
+#[test]
+fn force_keeps_an_edited_readme_and_writes_the_generated_draft() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+    ]);
+    assert!(output.status.success());
+
+    let readme_path = out_dir.join("README.md");
+    let edited = format!(
+        "{}\nAGENT EDIT: completed analysis.\n",
+        fs::read_to_string(&readme_path).unwrap()
+    );
+    fs::write(&readme_path, &edited).unwrap();
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--force",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(fs::read_to_string(&readme_path).unwrap(), edited);
+    assert!(out_dir.join("README.generated.md").exists());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("warning:"));
+}
+
+#[test]
+fn force_clears_stale_evidence() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+    ]);
+    assert!(output.status.success());
+
+    let stale = out_dir.join("evidence/commits/x.patch");
+    fs::create_dir_all(stale.parent().unwrap()).unwrap();
+    fs::write(&stale, "stale patch").unwrap();
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--force",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!stale.exists());
+    assert!(out_dir.join("evidence/README.md").exists());
+}
+
+#[test]
+fn init_force_refuses_unknown_folders_and_keeps_an_edited_seed() {
+    let directory = TempDir::new().expect("temp dir");
+    let out_dir = directory.path().join("seed");
+    fs::create_dir(&out_dir).unwrap();
+    fs::write(out_dir.join("keep.txt"), "do not delete").unwrap();
+
+    let output = run(&[
+        "init",
+        "CVE-2026-114516",
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--force",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("refusing --force"));
+    assert!(!out_dir.join("cve.toml").exists());
+
+    let out_dir = directory.path().join("seed2");
+    let output = run(&[
+        "init",
+        "CVE-2026-114516",
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+    ]);
+    assert!(output.status.success());
+    let seed_path = out_dir.join("cve.toml");
+    let edited = format!(
+        "{}\n# AGENT EDIT\n",
+        fs::read_to_string(&seed_path).unwrap()
+    );
+    fs::write(&seed_path, &edited).unwrap();
+
+    let output = run(&[
+        "init",
+        "CVE-2026-114516",
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--force",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(fs::read_to_string(&seed_path).unwrap(), edited);
+    assert!(out_dir.join("cve.generated.toml").exists());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("warning:"));
 }
 
 #[test]

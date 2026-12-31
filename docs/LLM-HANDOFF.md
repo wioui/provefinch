@@ -172,8 +172,11 @@ into a provider's API changes.
 
 ## Re-running the LLM step
 
-If you regenerate the case file with `--force`, `README.md` will be overwritten
-by the draft again. Save or commit any manual analysis before regenerating.
+`--force` only works on a folder that provefinch generated. It clears
+`evidence/` before writing. If `README.md` differs from the generated draft,
+it is kept and the new draft goes to `README.generated.md` with a warning. For
+`init --force`, an edited `cve.toml` is kept and the new seed goes to
+`cve.generated.toml`.
 
 If you only want to refresh the evidence and prompt without touching the target
 repository, use a fresh `--out` directory:

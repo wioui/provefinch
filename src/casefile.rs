@@ -46,11 +46,25 @@ pub fn generate(
         if !out_dir.is_dir() {
             return Err(Error::OutputNotDirectory(out_dir));
         }
-        if fs::read_dir(&out_dir)?.next().is_some() && !force {
-            return Err(Error::OutputExists(out_dir));
+        if fs::read_dir(&out_dir)?.next().is_some() {
+            if !force {
+                return Err(Error::OutputExists(out_dir));
+            }
+            if !is_provefinch_generated(&out_dir) {
+                return Err(Error::UnsafeForce(out_dir));
+            }
         }
     }
     fs::create_dir_all(&out_dir)?;
+    if force {
+        let evidence_dir = out_dir.join("evidence");
+        match fs::symlink_metadata(&evidence_dir) {
+            Ok(metadata) if metadata.file_type().is_dir() => fs::remove_dir_all(&evidence_dir)?,
+            Ok(_) => fs::remove_file(&evidence_dir)?,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
 
     let osv = if offline {
         None
@@ -117,6 +131,19 @@ fn collect_commits(config: &Config, shas: &[String], offline: bool) -> Vec<Commi
         commits.push(evidence);
     }
     commits
+}
+
+fn is_provefinch_generated(out_dir: &Path) -> bool {
+    let Ok(text) = fs::read_to_string(out_dir.join("cve.json")) else {
+        return false;
+    };
+    let Ok(value) = serde_json::from_str::<Value>(&text) else {
+        return false;
+    };
+    value
+        .get("generated_by")
+        .and_then(Value::as_str)
+        .is_some_and(|generated_by| generated_by.starts_with("provefinch "))
 }
 
 fn collect_source_links(
@@ -914,7 +941,20 @@ fn write_output(
         no_source_snapshot,
     );
 
-    fs::write(out_dir.join("README.md"), readme)?;
+    let readme_path = out_dir.join("README.md");
+    if readme_path.exists() {
+        let existing = fs::read_to_string(&readme_path)?;
+        if existing != readme {
+            fs::write(out_dir.join("README.generated.md"), readme)?;
+            eprintln!(
+                "warning: kept existing README.md because it differs from the generated draft; wrote README.generated.md"
+            );
+        } else {
+            fs::write(&readme_path, readme)?;
+        }
+    } else {
+        fs::write(&readme_path, readme)?;
+    }
     fs::write(out_dir.join("SECURITY.md"), SECURITY_TEMPLATE)?;
     fs::write(out_dir.join("CHECKLIST.md"), checklist)?;
     fs::write(out_dir.join("GITHUB.md"), github)?;
