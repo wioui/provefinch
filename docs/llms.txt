@@ -1,0 +1,15 @@
+# provefinch
+
+> A free, open-source command-line tool that turns a public, already fixed CVE and its fix commit into a case file: the advisory, the patch, the source around it, the tests added with the fix, and prompts for the user's own coding agent.
+
+- Needs a CVE or GHSA number with a public advisory, a public fix and code on GitHub.
+- Calls no model, needs no API key, sends no telemetry.
+- Every draft starts as "unverified". "Verified" is what the author of a case file says; provefinch does not check it.
+- Not a scanner, and not for finding new vulnerabilities. Lab use only, on systems the user owns or may test.
+
+## Links
+
+- [README](https://github.com/wioui/provefinch/blob/main/README.md)
+- [Skill for coding agents](https://github.com/wioui/provefinch/blob/main/skills/provefinch/SKILL.md)
+- [JSON format](https://github.com/wioui/provefinch/blob/main/docs/json.md)
+- [Workflow and lab rules](https://github.com/wioui/provefinch/blob/main/docs/LLM-HANDOFF.md)

@@ -21,14 +21,15 @@ cli
 security
 security-advisory
 vulnerability
-github-template
 case-file
 documentation
 ```
 
 **Website**
 
-Link your blog post or the generated sample case file.
+```text
+https://wioui.github.io/provefinch/
+```
 
 **Other quick wins**
 
@@ -38,27 +39,14 @@ Link your blog post or the generated sample case file.
   generated file tree.
 - Release `v0.1.0` so the Releases page and tags become crawlable entry points.
 
-## `provefinch-template`
+## Landing page
 
-**Description**
+GitHub Pages serves the `docs/` folder at <https://wioui.github.io/provefinch/>.
+Turn it on once in **Settings → Pages**: deploy from a branch, `main`, `/docs`.
+Every push to `main` then updates the page. Everything in `docs/` is public.
 
-```text
-GitHub template for public CVE case files: advisory, fix evidence, remediation checklist, version table, and GitHub metadata.
-```
-
-**Topics**
-
-```text
-cve
-provefinch
-github-template
-template
-security
-security-advisory
-vulnerability
-case-file
-documentation
-```
-
-Enable **Settings → General → Template repository** after pushing the
-standalone `provefinch-template` repository.
+- Page: `docs/index.html`, `docs/site.css` and the scripts next to them.
+- Animation: edit `tools/site/hero_gen.py`, then run
+  `python3 tools/site/build_hero.py`. Do not edit between the `<!--HERO-->`
+  markers in `docs/index.html`. The timing is in `docs/hero.js`.
+- Social image: `docs/og.png`, made from `tools/site/og.html`.

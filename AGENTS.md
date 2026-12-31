@@ -26,6 +26,9 @@ cargo test --all-targets --all-features --locked
   `http.rs` for network calls, `report.rs` for warnings and missing evidence.
 - Templates live in `templates/` and are embedded at compile time. Change the
   template, not the generated string in code.
+- `docs/` is also the public landing page (GitHub Pages). Its animation is
+  generated: edit `tools/site/hero_gen.py`, then run
+  `python3 tools/site/build_hero.py`.
 - Generated README and prompt wording must follow `theme.md`: status
   `Status: unverified · draft written with an agent`; closing lines start with
   `Seeded`, `Filed`, `Printed` or `Checked`; warnings start with `warning:`;
