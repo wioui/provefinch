@@ -101,7 +101,7 @@ fn offline_generation_creates_a_complete_skeleton() {
     assert!(readme.len() < 8_000, "README draft should stay compact");
 
     let github = fs::read_to_string(out_dir.join("GITHUB.md")).expect("read github");
-    assert!(github.contains("gh repo create example-CVE-2025-0001-exploit"));
+    assert!(github.contains("gh repo create example-CVE-2025-0001-exploit-provefinch"));
     assert!(github.contains("--add-topic example-topic"));
 
     let prompt = fs::read_to_string(out_dir.join("LLM-PROMPT.md")).expect("read prompt");
@@ -188,7 +188,7 @@ fn github_command_prints_quick_wins() {
     let output = run(&["github", config_path.to_str().unwrap()]);
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("Repository: example-CVE-2025-0001-exploit"));
+    assert!(stdout.contains("Repository: example-CVE-2025-0001-exploit-provefinch"));
     assert!(stdout.contains("Description: CVE-2025-0001: Example Test issue"));
     assert!(stdout.contains("gh repo create"));
     assert!(stdout.contains("--add-topic example-topic"));

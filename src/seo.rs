@@ -52,6 +52,7 @@ pub fn default_topics(config: &Config) -> Vec<String> {
     push_topic(&mut topics, "vulnerability");
     push_topic(&mut topics, "poc");
     push_topic(&mut topics, "exploit");
+    push_topic(&mut topics, "provefinch");
     push_topic(&mut topics, "security-research");
     push_topic(&mut topics, "security-advisory");
     push_topic(&mut topics, "case-file");
@@ -185,7 +186,7 @@ patched = "1.120.4, 1.121.1, 1.122.0"
     fn commands_include_key_metadata() {
         let commands = gh_commands(&config());
         assert_eq!(commands.len(), 2);
-        assert!(commands[0].contains("gh repo create n8n-CVE-2025-68613-exploit"));
+        assert!(commands[0].contains("gh repo create n8n-CVE-2025-68613-exploit-provefinch"));
         assert!(commands[1].contains("--add-topic"));
     }
 

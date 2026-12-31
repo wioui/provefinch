@@ -230,7 +230,7 @@ fn render_seed_toml(
         String::new(),
         "# Optional fields".to_string(),
         "# author = \"Your Name\"".to_string(),
-        "# repo_name = \"<product>-<id>-exploit\"".to_string(),
+        "# repo_name = \"<product>-<id>-exploit-provefinch\"".to_string(),
         "# repro = \"\"\"".to_string(),
         "# <short verified lab setup, image tags, commands>".to_string(),
         "# \"\"\"".to_string(),

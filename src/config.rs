@@ -21,6 +21,8 @@ static SHA_RE: LazyLock<Regex> =
 static REPO_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[^/\s]+/[^/\s]+$").expect("valid repo regex"));
 
+pub const REPO_NAME_SUFFIX: &str = "-exploit-provefinch";
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -218,7 +220,7 @@ impl Config {
         }
         let base = slugify(&self.product);
         let base = if base.is_empty() { "product" } else { &base };
-        format!("{base}-{}-exploit", self.id)
+        format!("{base}-{}{REPO_NAME_SUFFIX}", self.id)
     }
 
     pub fn repo_url(&self) -> String {
@@ -278,7 +280,10 @@ fix_commit = "https://github.com/example/product/commit/ABCDEF1234567890abcdef12
     fn parses_and_normalizes() {
         let config = Config::parse(MINIMAL).expect("valid config");
         assert_eq!(config.id, "CVE-2025-0001");
-        assert_eq!(config.repo_name(), "example-CVE-2025-0001-exploit");
+        assert_eq!(
+            config.repo_name(),
+            "example-CVE-2025-0001-exploit-provefinch"
+        );
         assert_eq!(
             config.fix_commits,
             vec!["abcdef1234567890abcdef1234567890abcdef12"]
@@ -321,12 +326,15 @@ cwe = "CWE-913"
     fn example_configs_stay_valid() {
         let config = Config::parse(include_str!("../examples/CVE-2025-68613.toml"))
             .expect("examples/CVE-2025-68613.toml should parse");
-        assert_eq!(config.repo_name(), "n8n-CVE-2025-68613-exploit");
+        assert_eq!(config.repo_name(), "n8n-CVE-2025-68613-exploit-provefinch");
         assert_eq!(config.fix_commits.len(), 1);
 
         let config = Config::parse(include_str!("../examples/etherpad-CVE-2026-114516.toml"))
             .expect("examples/etherpad-CVE-2026-114516.toml should parse");
-        assert_eq!(config.repo_name(), "etherpad-CVE-2026-114516-exploit");
+        assert_eq!(
+            config.repo_name(),
+            "etherpad-CVE-2026-114516-exploit-provefinch"
+        );
         assert_eq!(config.fix_commits.len(), 1);
     }
 

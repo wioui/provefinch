@@ -136,8 +136,8 @@ mod tests {
     #[test]
     fn shell_quoting() {
         assert_eq!(
-            shell_quote("n8n-CVE-2025-68613-exploit"),
-            "n8n-CVE-2025-68613-exploit"
+            shell_quote("n8n-CVE-2025-68613-exploit-provefinch"),
+            "n8n-CVE-2025-68613-exploit-provefinch"
         );
         assert_eq!(shell_quote("hello world"), "'hello world'");
         assert_eq!(shell_quote("it's fine"), "'it'\\''s fine'");
