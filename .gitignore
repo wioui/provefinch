@@ -1,3 +1,9 @@
 /target
 **/*.rs.bk
 .DS_Store
+
+# Case files stay out of this public repository. Keep them in a private one.
+/CVE-*/
+/GHSA-*/
+/case-output*/
+/*-exploit-provefinch/

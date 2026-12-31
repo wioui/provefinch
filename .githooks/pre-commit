@@ -1,0 +1,17 @@
+#!/bin/sh
+# This repository is public and holds the tool only: refuse to commit case files.
+# Only the two published samples may live in examples/.
+# Turn it on once per clone: git config core.hooksPath .githooks
+samples='^examples/(generated/)?([a-z0-9]+-)?(CVE-2025-68613|CVE-2026-114516)(\.toml$|-exploit-provefinch/)'
+cases='^examples/|(^|/)(CVE-[0-9]+-[0-9]+|GHSA-[a-z0-9-]+|case-output[^/]*|[^/]*-exploit-provefinch|evidence)/|(^|/)(cve(\.generated)?\.toml|cve\.json|seed-osv\.json|LLM-(CONFIG-|VERIFY-)?PROMPT\.md)$'
+
+found=$(git -c core.quotepath=off diff --cached --name-only --no-renames --diff-filter=ACM |
+  grep -Ev "^templates/|$samples" | grep -Ei "$cases")
+[ -z "$found" ] && exit 0
+
+{
+  echo "error: case files do not belong in this public repository:"
+  echo "$found" | sed 's/^/  /'
+  echo "Move them to your private cases folder, then run: git restore --staged <file>"
+} >&2
+exit 1

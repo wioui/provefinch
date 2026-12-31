@@ -11,6 +11,13 @@ cargo test
 cargo run -- new examples/CVE-2025-68613.toml --out /tmp/provefinch-demo
 ```
 
+Keep your own case files outside this repository. This hook refuses to commit
+them by mistake; turn it on once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 The project targets Rust 1.85+ and uses the 2024 edition. `unsafe` is forbidden
 in the crate.
 
