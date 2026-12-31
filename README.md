@@ -219,8 +219,9 @@ matter: it sends what it reads to its own model.
   the lab rules are the real protection.
 - One model has been tested so far: see [the table](#tested-models).
 
-**Use something else** to scan your projects ([rootrex](https://github.com/wioui/rootrex)), or to
-find a ready-made vulnerable lab ([Vulhub](https://github.com/vulhub/vulhub)).
+**Use something else** to scan your projects
+([OSV-Scanner](https://github.com/google/osv-scanner)), or to find a ready-made vulnerable lab
+([Vulhub](https://github.com/vulhub/vulhub)).
 
 ## Publish your case file
 
@@ -237,9 +238,8 @@ Source files of the project stay under **its** licence. Keep its notice, or use
 [Agents tried](docs/agents-tried.md) · [Roadmap](docs/roadmap.md) ·
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-From the same family: [rootrex](https://github.com/wioui/rootrex), are we affected and what is the
-smallest fix. [ciphound](https://github.com/wioui/ciphound), where do we use old cryptography and
-how do we fix it.
+From the same family: [ciphound](https://github.com/wioui/ciphound), where do we use old
+cryptography and how do we fix it.
 
 ## License
 

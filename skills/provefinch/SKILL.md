@@ -1,6 +1,6 @@
 ---
 name: provefinch
-description: Use when asked how a known, already fixed CVE or GHSA works, to write or publish a clean reproduction of it, or to prepare a lab that tests it on a copy of a system the user owns ("explain CVE-2026-…", "write a case file for this advisory", "help me reproduce this CVE in a lab"). Collects the public advisory, the fix commit, the code around it and the tests added with the fix into one folder, which you then turn into a sourced draft. Needs a public advisory, a public fix and code on GitHub. Not for finding new flaws, and not for "are we affected?": use rootrex for that.
+description: Use when asked how a known, already fixed CVE or GHSA works, to write or publish a clean reproduction of it, or to prepare a lab that tests it on a copy of a system the user owns ("explain CVE-2026-…", "write a case file for this advisory", "help me reproduce this CVE in a lab"). Collects the public advisory, the fix commit, the code around it and the tests added with the fix into one folder, which you then turn into a sourced draft. Needs a public advisory, a public fix and code on GitHub. Not for finding new flaws, and not for "are we affected?": use a dependency scanner for that.
 ---
 
 # provefinch
@@ -12,7 +12,7 @@ user decides what runs in a lab.
 
 - The flaw has a public advisory **and** a public fix. If not, say so and stop.
 - The question is "how does it work?" or "how do we test it?". For "do we have the vulnerable
-  version?", use rootrex first.
+  version?", use a dependency scanner first, such as OSV-Scanner or Trivy.
 - The target is a lab copy that the user owns or may test. If the user names a system they neither
   own nor may test, stop and say why.
 
