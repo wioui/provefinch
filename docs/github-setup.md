@@ -1,4 +1,4 @@
-# GitHub repository setup
+# GitHub repository setup (maintainer note)
 
 Copy these settings into the repository's **About** panel. They are the fields
 GitHub search and repository pages actually use.
@@ -61,4 +61,4 @@ documentation
 ```
 
 Enable **Settings → General → Template repository** after pushing the
-`provefinch-template/` directory as its own repository.
+standalone `provefinch-template` repository.

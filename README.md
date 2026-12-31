@@ -208,7 +208,7 @@ The output now includes:
 
 The README the model writes is deliberately short: **Summary → Affected
 Versions → Requirements → Proof of Concept → Demo → Expected Output**, then the
-supporting sections. The old long, table-heavy draft is gone.
+supporting sections.
 
 ### 2. Give the prompt to your harness
 
@@ -273,7 +273,7 @@ requirements = [
   "Authenticated access to n8n",
   "Permission to create or edit workflows",
 ]
-author = "William Ogou"
+author = "William OGOU"
 blog = "https://blog.ogwilliam.com/post/n8n-rce-vulnerability-cve-2025-68613"
 
 # Optional lab block; copied into README.md's "## Reproduction" section.
@@ -325,34 +325,6 @@ model API key.
   topics, homepage, social-preview notes, and copy-paste `gh` commands.
 - **No lock-in** — everything is plain Markdown, TOML, JSON, patch, and source
   files. No model API key is stored or required by this tool.
-
-## SEO and GitHub quick wins
-
-The goal is discoverability without keyword stuffing. The generated output
-follows the few things GitHub search and humans actually reward:
-
-- **Name** — product, CVE ID, and `exploit` create a searchable repo name:
-  `n8n-CVE-2025-68613-exploit`.
-- **Description** — one factual line under 350 characters with the CVE ID,
-  product, vulnerability class, and patched versions.
-- **Topics** — a tight set: `cve`, `cve-2025-68613`, `n8n`, `rce`,
-  `expression-injection`, `poc`, `exploit`, `vulnerability`, and a few more.
-- **First screen** — H1, Summary, Affected Versions, Requirements, Proof of
-  Concept, then a small Demo. No `At a glance` wall, no table of contents.
-- **Structure** — stable headings (`Summary`, `Affected Versions`,
-  `Requirements`, `Proof of Concept`, `Demo`, `Expected Output`, `Root Cause`,
-  `Verification`, `Impact`, `Remediation`, `References`) so readers can scan and
-  search engines can understand the page.
-- **Social preview** — a 1280×640 screenshot suggestion and README alt-text
-  reminder.
-- **No fake metadata** — no JSON-LD or meta tags in Markdown; `cve.json` holds
-  structured data for tooling.
-
-Every generated case file includes `GITHUB.md` with these settings, plus
-`gh repo create` and `gh repo edit` commands.
-
-For this repository's own copy-paste description and topics, see
-[`GITHUB_SETUP.md`](GITHUB_SETUP.md).
 
 ## Template repository
 
