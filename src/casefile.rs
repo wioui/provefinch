@@ -32,6 +32,7 @@ pub fn generate(
     out: Option<&Path>,
     force: bool,
     offline: bool,
+    no_source_snapshot: bool,
 ) -> Result<PathBuf> {
     let mut out_dir = match out {
         Some(path) => path.to_path_buf(),
@@ -75,8 +76,11 @@ pub fn generate(
             osv::details(Some(record)).unwrap_or_default()
         )
     });
-    let source_files =
-        source::fetch_source_files(config, &commits, advisory_text.as_deref(), offline);
+    let source_files = if no_source_snapshot {
+        collect_source_links(config, &commits, advisory_text.as_deref())
+    } else {
+        source::fetch_source_files(config, &commits, advisory_text.as_deref(), offline)
+    };
 
     let (advisory_url, advisory_label) = osv::resolve_advisory(config, osv.as_ref());
     let generated_at = Utc::now().format("%Y-%m-%d").to_string();
@@ -90,6 +94,7 @@ pub fn generate(
         &advisory_url,
         &advisory_label,
         &generated_at,
+        no_source_snapshot,
     )?;
 
     Ok(fs::canonicalize(&out_dir)?)
@@ -112,6 +117,45 @@ fn collect_commits(config: &Config, shas: &[String], offline: bool) -> Vec<Commi
         commits.push(evidence);
     }
     commits
+}
+
+fn collect_source_links(
+    config: &Config,
+    commits: &[CommitEvidence],
+    advisory_text: Option<&str>,
+) -> Vec<SourceFile> {
+    let advisory_paths = advisory_text
+        .map(source::extract_advisory_paths)
+        .unwrap_or_default();
+    let mut links = Vec::new();
+    for commit in commits {
+        if !commit.fetched {
+            continue;
+        }
+        let mut seen = HashSet::new();
+        let changed = commit
+            .files
+            .iter()
+            .filter(|file| source::is_relevant_source(&file.path, file.category()))
+            .map(|file| file.path.as_str());
+        for path in changed.chain(advisory_paths.iter().map(String::as_str)) {
+            if !seen.insert(path.to_string())
+                || !source::is_safe_relative_path(path)
+                || !source::is_safe_display_path(path)
+            {
+                continue;
+            }
+            links.push(SourceFile {
+                commit_sha: commit.sha.clone(),
+                short_sha: commit.short_sha().to_string(),
+                path: path.to_string(),
+                content: String::new(),
+                local_path: String::new(),
+                raw_url: config.blob_url(&commit.sha, path),
+            });
+        }
+    }
+    links
 }
 
 fn effective_title(config: &Config) -> String {
@@ -426,15 +470,20 @@ fn source_evidence_link(source: &SourceFile) -> String {
     format!("source/{}/{}", source.short_sha, encode_path(&source.path))
 }
 
-fn render_source_files_list(source_files: &[SourceFile]) -> String {
+fn render_source_files_list(source_files: &[SourceFile], links_only: bool) -> String {
     if source_files.is_empty() {
-        return "- No source files were fetched (offline run or download failure). Rely on the patch and advisory."
-            .to_string();
+        return if links_only {
+            "- No source files were linked (offline run or download failure). Rely on the patch and advisory."
+                .to_string()
+        } else {
+            "- No source files were fetched (offline run or download failure). Rely on the patch and advisory."
+                .to_string()
+        };
     }
     source_files
         .iter()
         .filter(|source| {
-            if source::is_safe_display_path(&source.local_path)
+            if (links_only || source::is_safe_display_path(&source.local_path))
                 && source::is_safe_display_path(&source.path)
             {
                 true
@@ -446,15 +495,23 @@ fn render_source_files_list(source_files: &[SourceFile]) -> String {
             }
         })
         .map(|source| {
-            format!(
-                "- `{}` (fix commit `{}`)",
-                source.local_path, source.short_sha
-            )
+            if links_only {
+                format!(
+                    "- [`{}`]({}) (fix commit `{}`)",
+                    source.path, source.raw_url, source.short_sha
+                )
+            } else {
+                format!(
+                    "- `{}` (fix commit `{}`)",
+                    source.local_path, source.short_sha
+                )
+            }
         })
         .collect::<Vec<_>>()
         .join("\n")
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_llm_prompt_values(
     config: &Config,
     osv: Option<&Value>,
@@ -463,6 +520,7 @@ fn build_llm_prompt_values(
     advisory_url: &str,
     advisory_label: &str,
     generated_at: &str,
+    no_source_snapshot: bool,
 ) -> HashMap<String, String> {
     let mut values = build_readme_values(
         config,
@@ -474,11 +532,38 @@ fn build_llm_prompt_values(
     );
     values.insert(
         "SOURCE_FILES".to_string(),
-        render_source_files_list(source_files),
+        render_source_files_list(source_files, no_source_snapshot),
+    );
+    values.insert(
+        "SOURCE_READ_LIST".to_string(),
+        if no_source_snapshot {
+            "4. The fix patch and the source files at the fix commit are linked from\n   `evidence/README.md` and the list below (this case file does not copy them)."
+                .to_string()
+        } else {
+            "4. `evidence/commits/` — the raw fix patch(es). This is the specification for\n   the missing check.\n5. `evidence/source/` — relevant source at the fix commit, including\n   advisory-referenced files. Read the surrounding code before describing a\n   code path."
+                .to_string()
+        },
+    );
+    values.insert(
+        "SOURCE_MISSING_RULE".to_string(),
+        if no_source_snapshot {
+            "If a file you need is not linked below, say so; do not guess.".to_string()
+        } else {
+            "If a file you need is not in `evidence/source/`, say so; do not guess.".to_string()
+        },
+    );
+    values.insert(
+        "SOURCE_CITE_RULE".to_string(),
+        if no_source_snapshot {
+            "Cite the GitHub links to the patch and source files where useful.".to_string()
+        } else {
+            "Cite `evidence/source/` and the patch where useful.".to_string()
+        },
     );
     values
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_evidence_readme(
     config: &Config,
     osv: Option<&Value>,
@@ -487,6 +572,7 @@ fn build_evidence_readme(
     advisory_url: &str,
     advisory_label: &str,
     generated_at: &str,
+    no_source_snapshot: bool,
 ) -> String {
     let mut lines: Vec<String> = vec![
         format!("# Evidence — {}", config.id),
@@ -542,11 +628,19 @@ fn build_evidence_readme(
             commit.added(),
             commit.removed()
         ));
-        lines.push(format!(
-            "- Raw patch: [`commits/{}.patch`](commits/{}.patch)",
-            commit.short_sha(),
-            commit.short_sha()
-        ));
+        if no_source_snapshot {
+            lines.push(format!(
+                "- Raw patch: [`{}.patch`]({}.patch)",
+                commit.short_sha(),
+                config.commit_url(&commit.sha)
+            ));
+        } else {
+            lines.push(format!(
+                "- Raw patch: [`commits/{}.patch`](commits/{}.patch)",
+                commit.short_sha(),
+                commit.short_sha()
+            ));
+        }
         lines.push(String::new());
 
         for category in [FileCategory::Source, FileCategory::Test, FileCategory::Lock] {
@@ -591,22 +685,32 @@ fn build_evidence_readme(
     if !source_files.is_empty() {
         lines.push("## Source at the fix commit".to_string());
         lines.push(String::new());
-        lines.push("Source and test files at the fix commit: changed files plus paths referenced by the advisory. The raw patch shows the before/after lines.".to_string());
+        if no_source_snapshot {
+            lines.push(
+                "Files at the fix commit on GitHub (this case file does not copy them)."
+                    .to_string(),
+            );
+        } else {
+            lines.push("Source and test files at the fix commit: changed files plus paths referenced by the advisory. The raw patch shows the before/after lines.".to_string());
+        }
         lines.push(String::new());
         for source in source_files {
             if !source::is_safe_display_path(&source.path)
-                || !source::is_safe_display_path(&source.local_path)
+                || (!no_source_snapshot && !source::is_safe_display_path(&source.local_path))
             {
                 eprintln!(
                     "warning: dropping a source path that contains a backtick or control character from evidence/README.md"
                 );
                 continue;
             }
+            let link = if no_source_snapshot {
+                source.raw_url.clone()
+            } else {
+                source_evidence_link(source)
+            };
             lines.push(format!(
                 "- [`{}`]({}) — fix commit `{}`",
-                source.path,
-                source_evidence_link(source),
-                source.short_sha
+                source.path, link, source.short_sha
             ));
         }
         lines.push(String::new());
@@ -642,6 +746,7 @@ fn build_evidence_readme(
     lines.join("\n")
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_record(
     config: &Config,
     osv: Option<&Value>,
@@ -650,6 +755,7 @@ fn build_record(
     advisory_url: &str,
     advisory_label: &str,
     generated_at: &str,
+    no_source_snapshot: bool,
 ) -> Value {
     let commits_json: Vec<Value> = commits
         .iter()
@@ -680,7 +786,14 @@ fn build_record(
                 "fetched": commit.fetched,
                 "files": files,
                 "patch": if commit.fetched {
-                    Some(format!("evidence/commits/{}.patch", commit.short_sha()))
+                    Some(if no_source_snapshot {
+                        format!(
+                            "https://github.com/{}/commit/{}.patch",
+                            config.repo, commit.sha
+                        )
+                    } else {
+                        format!("evidence/commits/{}.patch", commit.short_sha())
+                    })
                 } else {
                     None
                 },
@@ -714,13 +827,22 @@ fn build_record(
         },
         "fix_commits": commits_json,
         "source_files": source_files.iter().map(|source| {
-            json!({
-                "commit": source.commit_sha,
-                "short_commit": source.short_sha,
-                "path": source.path,
-                "local_path": source.local_path,
-                "url": source.raw_url,
-            })
+            if no_source_snapshot {
+                json!({
+                    "commit": source.commit_sha,
+                    "short_commit": source.short_sha,
+                    "path": source.path,
+                    "url": source.raw_url,
+                })
+            } else {
+                json!({
+                    "commit": source.commit_sha,
+                    "short_commit": source.short_sha,
+                    "path": source.path,
+                    "local_path": source.local_path,
+                    "url": source.raw_url,
+                })
+            }
         }).collect::<Vec<_>>(),
         "llm_prompt": "LLM-PROMPT.md",
         "llm_verify_prompt": "LLM-VERIFY-PROMPT.md",
@@ -740,14 +862,23 @@ fn write_output(
     advisory_url: &str,
     advisory_label: &str,
     generated_at: &str,
+    no_source_snapshot: bool,
 ) -> Result<()> {
-    let values = build_readme_values(
+    let mut values = build_readme_values(
         config,
         osv,
         commits,
         advisory_url,
         advisory_label,
         generated_at,
+    );
+    values.insert(
+        "VERIFY_SOURCE_NOTE".to_string(),
+        if no_source_snapshot {
+            "GitHub links in `evidence/README.md` for the fix patch and changed files (no local snapshot in this case file).".to_string()
+        } else {
+            "`evidence/source/` and `evidence/commits/` — the fixed source and patch.".to_string()
+        },
     );
     let readme = render::render_template(README_TEMPLATE, &values)?;
     let checklist = render::render_template(CHECKLIST_TEMPLATE, &values)?;
@@ -768,6 +899,7 @@ fn write_output(
         advisory_url,
         advisory_label,
         generated_at,
+        no_source_snapshot,
     );
     let llm_prompt = render::render_template(LLM_PROMPT_TEMPLATE, &llm_values)?;
     let llm_verify_prompt = render::render_template(LLM_VERIFY_PROMPT_TEMPLATE, &values)?;
@@ -779,6 +911,7 @@ fn write_output(
         advisory_url,
         advisory_label,
         generated_at,
+        no_source_snapshot,
     );
 
     fs::write(out_dir.join("README.md"), readme)?;
@@ -798,25 +931,32 @@ fn write_output(
             advisory_url,
             advisory_label,
             generated_at,
+            no_source_snapshot,
         ))? + "\n",
     )?;
 
     let evidence_dir = out_dir.join("evidence");
-    let commits_dir = evidence_dir.join("commits");
-    fs::create_dir_all(&commits_dir)?;
-    source::write_source_files(out_dir, source_files)?;
+    fs::create_dir_all(&evidence_dir)?;
+    if !no_source_snapshot {
+        let commits_dir = evidence_dir.join("commits");
+        fs::create_dir_all(&commits_dir)?;
+        source::write_source_files(out_dir, source_files)?;
+    }
     if let Some(osv) = osv {
         fs::write(
             evidence_dir.join("advisory.json"),
             serde_json::to_string_pretty(osv)? + "\n",
         )?;
     }
-    for commit in commits {
-        if commit.fetched {
-            fs::write(
-                commits_dir.join(format!("{}.patch", commit.short_sha())),
-                &commit.patch,
-            )?;
+    if !no_source_snapshot {
+        let commits_dir = evidence_dir.join("commits");
+        for commit in commits {
+            if commit.fetched {
+                fs::write(
+                    commits_dir.join(format!("{}.patch", commit.short_sha())),
+                    &commit.patch,
+                )?;
+            }
         }
     }
     fs::write(evidence_dir.join("README.md"), evidence_readme)?;
@@ -841,7 +981,7 @@ mod tests {
     #[test]
     fn drops_paths_with_backticks_or_control_characters_from_rendered_lists() {
         let sources = vec![source_file("src/ok.rs"), source_file("src/bad`name\n.rs")];
-        let rendered = render_source_files_list(&sources);
+        let rendered = render_source_files_list(&sources, false);
         assert!(rendered.contains("src/ok.rs"));
         assert!(!rendered.contains("bad"));
         assert!(!rendered.contains("`name"));

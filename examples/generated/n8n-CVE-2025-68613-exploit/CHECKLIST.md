@@ -16,6 +16,7 @@ Run through this list before making the case file public. A fast "first" is wort
 - [ ] Commit links use full SHAs or tags, not moving branches.
 - [ ] SEO metadata is complete: description, topics, and homepage are set (see `GITHUB.md`).
 - [ ] License chosen; add a `LICENSE` file if you want others to reuse the write-up or PoC.
+- [ ] `evidence/source/` and `evidence/commits/` contain upstream code under the upstream project's licence, not yours. Keep its licence notice with them, or delete those folders before publishing.
 - [ ] The draft status is removed from `README.md` and a verification date is added.
 - [ ] Delete this file when ready (or keep it as a disclosure record).
 

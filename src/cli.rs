@@ -66,6 +66,10 @@ pub struct NewArgs {
     /// Skip OSV and commit downloads; generate from the config only.
     #[arg(long)]
     pub offline: bool,
+
+    /// Do not copy patches or source files into evidence/; link them on GitHub instead.
+    #[arg(long)]
+    pub no_source_snapshot: bool,
 }
 
 #[derive(Debug, Args)]
@@ -129,6 +133,7 @@ fn run_new(args: &NewArgs) -> Result<()> {
         args.out.as_deref(),
         args.force,
         args.offline,
+        args.no_source_snapshot,
     )?;
 
     println!("Created {}", out_dir.display());

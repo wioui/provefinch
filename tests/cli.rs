@@ -153,6 +153,32 @@ fn offline_generation_creates_a_complete_skeleton() {
 }
 
 #[test]
+fn no_source_snapshot_links_without_copying_files() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+
+    let output = run(&[
+        "new",
+        config_path.to_str().expect("config path"),
+        "--out",
+        out_dir.to_str().expect("out path"),
+        "--offline",
+        "--no-source-snapshot",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!out_dir.join("evidence/source").exists());
+    assert!(!out_dir.join("evidence/commits").exists());
+    let prompt = fs::read_to_string(out_dir.join("LLM-PROMPT.md")).expect("read prompt");
+    assert!(!prompt.contains("evidence/commits/"));
+    assert!(!prompt.contains("evidence/source/"));
+}
+
+#[test]
 fn refuses_to_overwrite_unless_forced() {
     let directory = TempDir::new().expect("temp dir");
     let config_path = write_config(&directory);

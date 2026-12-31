@@ -42,7 +42,7 @@ run commands, and do not claim more than the results show.
 1. `README.md` — the document you are editing.
 2. `evidence/advisory.json` — the public advisory.
 3. `evidence/README.md` — the evidence map and source references.
-4. `evidence/source/` and `evidence/commits/` — the fixed source and patch.
+4. {{VERIFY_SOURCE_NOTE}}
 
 ## What to update
 

@@ -46,11 +46,7 @@ text or repeated metadata.
    are the primary source.
 3. `evidence/README.md` — the evidence map: fix commits, changed files, test
    names, links.
-4. `evidence/commits/` — the raw fix patch(es). This is the specification for
-   the missing check.
-5. `evidence/source/` — relevant source at the fix commit, including
-   advisory-referenced files. Read the surrounding code before describing a
-   code path.
+{{SOURCE_READ_LIST}}
 
 ## Context (auto-filled)
 
@@ -73,8 +69,7 @@ text or repeated metadata.
    tests and changed checks are the strongest clues. What invariant was missing
    before the fix?
 3. **Read the source at the fix commit.** Trace the data flow from entry point
-   to sink. Cite file paths and line numbers where possible. If a file you need
-   is not in `evidence/source/`, say so; do not guess.
+   to sink. Cite file paths and line numbers where possible. {{SOURCE_MISSING_RULE}}
 4. **Derive the chain.** Preconditions → entry point → attacker-controlled input
    → missing or broken check → sink → result. State which step comes from which
    evidence file.
@@ -160,7 +155,7 @@ outside `README.md`.
 - **Reproduction** — keep the supplied `repro` block concise; only add missing
   environment details if they are supported by the evidence.
 - **Root Cause** — 2–4 concise sentences on the code path, missing check, and
-  fix. Cite `evidence/source/` and the patch where useful.
+  fix. {{SOURCE_CITE_RULE}}
 - **Verification** — clearly say it is not yet verified; tell the human what to
   run and what to record. Mention `LLM-VERIFY-PROMPT.md`.
 - **Impact** — short, realistic blast radius from the advisory.
