@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Documented the optional one-session workflow for capable coding harnesses
   (file + terminal + search + Docker/OrbStack), including the exact wrapper
   prompt and its limits.
+- Added a tested-models compatibility table to the README, starting with
+  DeepSeek V4.1 Flash 1214 (OpenCode).
 - OSV commit extraction now finds fix commits even when GitHub labels them
   `WEB` instead of `FIX`.
 - `LLM-PROMPT.md` handoff: a provider-agnostic prompt that asks your own harness

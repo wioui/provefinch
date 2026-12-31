@@ -18,6 +18,17 @@ model finish the research and analysis.
 > payload. It prepares the evidence and the instructions; you choose the model,
 > and a human verifies the result.
 
+## Tested models
+
+`cve-casefile` is model-agnostic, but the LLM handoff prompts have only been
+verified with the models below. Other models are expected to work if your
+harness can read/write files, run terminal commands, and search the web — add a
+row once you have tested one.
+
+| Model | Harness | Status | Notes |
+|---|---|---|---|
+| DeepSeek V4.1 Flash 1214 | OpenCode | ✅ Works | Only model tested so far |
+
 ## Why this exists
 
 A fix commit is usually the best public explanation of a vulnerability. The
