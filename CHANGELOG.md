@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `cve-casefile init <CVE|GHSA|advisory URL>`: seed a `cve.toml` from just an
+- Renamed the crate, library, binary and texts from `cve-casefile` to `provefinch`.
+- `provefinch init <CVE|GHSA|advisory URL>`: seed a `cve.toml` from just an
   identifier, prefetch OSV data (when available), and emit
   `LLM-CONFIG-PROMPT.md` so the user's own harness/model can research and
   complete `product`, `repo`, `fix_commits`, `title`, `type`, `description`,
@@ -49,5 +50,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Evidence output: `advisory.json`, raw `.patch` files, and a reading guide.
 - GitHub/SEO metadata generation: description, normalized topics, homepage, and
   copy-paste `gh` commands.
-- Standalone `cve-casefile-template/` GitHub template repository.
+- Standalone `provefinch-template/` GitHub template repository.
 - Unit and CLI integration tests.

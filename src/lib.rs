@@ -1,4 +1,4 @@
-//! cve-casefile: turn a public CVE advisory and its fix commits into a case file.
+//! provefinch: turn a public CVE advisory and its fix commits into a case file.
 
 pub mod casefile;
 pub mod cli;

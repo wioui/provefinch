@@ -1,14 +1,14 @@
 # Contributing
 
-Thanks for helping improve `cve-casefile`.
+Thanks for helping improve `provefinch`.
 
 ## Development setup
 
 ```bash
-git clone https://github.com/wioui/cve-casefile.git
-cd cve-casefile
+git clone https://github.com/wioui/provefinch.git
+cd provefinch
 cargo test
-cargo run -- new examples/CVE-2025-68613.toml --out /tmp/cve-casefile-demo
+cargo run -- new examples/CVE-2025-68613.toml --out /tmp/provefinch-demo
 ```
 
 The project targets Rust 1.85+ and uses the 2024 edition. `unsafe` is forbidden

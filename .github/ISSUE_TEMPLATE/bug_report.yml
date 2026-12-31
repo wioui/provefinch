@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a problem with cve-casefile.
+description: Report a problem with provefinch.
 labels: [bug]
 body:
   - type: markdown
@@ -10,8 +10,8 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, Rust version, and `cve-casefile --version`.
-      placeholder: macOS 15, Rust 1.85, cve-casefile 0.1.0
+      description: OS, Rust version, and `provefinch --version`.
+      placeholder: macOS 15, Rust 1.85, provefinch 0.1.0
     validations:
       required: true
   - type: textarea
@@ -20,7 +20,7 @@ body:
       label: Steps to reproduce
       description: A minimal config or command is ideal. Remove secrets first.
       placeholder: |
-        1. `cve-casefile new examples/CVE-2025-68613.toml`
+        1. `provefinch new examples/CVE-2025-68613.toml`
         2. Observe ...
     validations:
       required: true

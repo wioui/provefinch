@@ -1,13 +1,13 @@
-# cve-casefile
+# provefinch
 
-[![CI](https://github.com/wioui/cve-casefile/actions/workflows/ci.yml/badge.svg)](https://github.com/wioui/cve-casefile/actions/workflows/ci.yml)
+[![CI](https://github.com/wioui/provefinch/actions/workflows/ci.yml/badge.svg)](https://github.com/wioui/provefinch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-orange.svg)
 
 **Turn a public CVE advisory and its fix commit into a clean, evidence-backed
 case file — not just another README with a payload glued on.**
 
-`cve-casefile` is a Rust CLI for security researchers who publish CVE
+`provefinch` is a Rust CLI for security researchers who publish CVE
 reproductions. Start from only a CVE ID or advisory URL, or bring a prepared
 config. It collects the primary evidence, renders a consistent repository
 skeleton, and emits ready-to-use prompts so you can let your own harness and
@@ -20,7 +20,7 @@ model finish the research and analysis.
 
 ## Tested models
 
-`cve-casefile` is model-agnostic, but the LLM handoff prompts have only been
+`provefinch` is model-agnostic, but the LLM handoff prompts have only been
 verified with the models below. Other models are expected to work if your
 harness can read/write files, run terminal commands, and search the web — add a
 row once you have tested one.
@@ -36,7 +36,7 @@ tests added in that commit often describe the intended trigger in plain words.
 That evidence is already public — it is just scattered across OSV, GitHub
 advisories, commits, and sub-tests.
 
-`cve-casefile` puts that evidence in one place, links it back to its sources,
+`provefinch` puts that evidence in one place, links it back to its sources,
 and gives every case file the same structure. The result is faster to write,
 easier to audit, and more trustworthy to readers.
 
@@ -47,13 +47,13 @@ the research fields:
 
 ```bash
 # CVE ID
-cve-casefile init CVE-2026-140097
+provefinch init CVE-2026-140097
 
 # GHSA ID
-cve-casefile init GHSA-p4f5-76q4-ffq7
+provefinch init GHSA-p4f5-76q4-ffq7
 
 # Advisory URL containing either ID
-cve-casefile init https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
+provefinch init https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
 ```
 
 That creates:
@@ -79,7 +79,7 @@ CVE-2026-140097/
 2. When `cve.toml` is complete, generate the case:
 
    ```bash
-   cve-casefile new cve.toml
+   provefinch new cve.toml
    ```
 
 3. In the generated case folder, follow `LLM-PROMPT.md`; after lab verification,
@@ -99,7 +99,7 @@ write files, run terminal commands, search the web, and use Docker/OrbStack, you
 can ask the agent to chain the whole flow in one session after `init`:
 
 ```text
-Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run `cve-casefile new cve.toml --out ../case-output`, open that generated folder, read its LLM-PROMPT.md, and complete README.md. If Docker/OrbStack is available, run the PoC, record the real results in LLM-VERIFY-PROMPT.md, and follow that prompt too. Never invent verification results: if you cannot run a step for real, stop and report what remains.
+Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run `provefinch new cve.toml --out ../case-output`, open that generated folder, read its LLM-PROMPT.md, and complete README.md. If Docker/OrbStack is available, run the PoC, record the real results in LLM-VERIFY-PROMPT.md, and follow that prompt too. Never invent verification results: if you cannot run a step for real, stop and report what remains.
 ```
 
 `LLM-CONFIG-PROMPT.md` deliberately ends with a stop after `cve.toml` validates;
@@ -109,7 +109,7 @@ stop literally, send the remaining steps as a follow-up in the same session.
 This is possible, not automatic:
 
 - The harness needs file access, a terminal, and web/GitHub search. A chat-only
-  model can do the research but cannot run `cve-casefile new` or the lab.
+  model can do the research but cannot run `provefinch new` or the lab.
 - Verification requires a real environment. If the agent cannot run Docker,
   OrbStack, or the PoC, it must leave the case as `Draft — unverified` and say so.
 - Review `cve.toml` and the generated README before publishing. The model can
@@ -125,7 +125,7 @@ cargo run -- new examples/CVE-2025-68613.toml
 
 # Or install the binary locally
 cargo install --path .
-cve-casefile new examples/CVE-2025-68613.toml
+provefinch new examples/CVE-2025-68613.toml
 ```
 
 That creates a directory named after the CVE and product (for n8n:
@@ -160,19 +160,19 @@ Useful options:
 
 ```bash
 # start from only a CVE/GHSA/URL (generates a seed config + research prompt)
-cve-casefile init CVE-2026-140097
+provefinch init CVE-2026-140097
 
 # choose the output directory
-cve-casefile new examples/CVE-2025-68613.toml --out ../my-writeup
+provefinch new examples/CVE-2025-68613.toml --out ../my-writeup
 
 # regenerate from the config without network access
-cve-casefile new examples/CVE-2025-68613.toml --offline --force
+provefinch new examples/CVE-2025-68613.toml --offline --force
 
 # print the GitHub quick wins for an existing config or generated case file
-cve-casefile github ../my-writeup
-cve-casefile github examples/CVE-2025-68613.toml
+provefinch github ../my-writeup
+provefinch github examples/CVE-2025-68613.toml
 
-cve-casefile --help
+provefinch --help
 ```
 
 Generated samples are checked in at
@@ -182,18 +182,18 @@ and
 
 ## Let your own LLM write the analysis
 
-`cve-casefile` gives you a complete **LLM handoff** instead of locking you into
+`provefinch` gives you a complete **LLM handoff** instead of locking you into
 a provider SDK. Pick whichever harness and model you already trust — Claude
 Code, OpenCode, Codex, Cursor, a local model, or anything that can read files
 and write Markdown.
 
 ### 1. Generate the case file
 
-If you only have a CVE/GHSA identifier, run `cve-casefile init <id>` first and
+If you only have a CVE/GHSA identifier, run `provefinch init <id>` first and
 complete the seed `cve.toml` with `LLM-CONFIG-PROMPT.md` as shown above. Then:
 
 ```bash
-cve-casefile new examples/CVE-2025-68613.toml
+provefinch new examples/CVE-2025-68613.toml
 ```
 
 The output now includes:
@@ -356,7 +356,7 @@ For this repository's own copy-paste description and topics, see
 
 ## Template repository
 
-The [`cve-casefile-template/`](cve-casefile-template/) directory is a
+The [`provefinch-template/`](provefinch-template/) directory is a
 standalone GitHub template repository for public CVE case files. It contains
 the README skeleton, checklist, config example, GitHub metadata guide, and a
 minimal validation workflow.
@@ -364,11 +364,11 @@ minimal validation workflow.
 To publish it as a template:
 
 ```bash
-cd cve-casefile-template
+cd provefinch-template
 git init
 git add .
 git commit -m "Initial CVE casefile template"
-gh repo create cve-casefile-template --public --source . --push
+gh repo create provefinch-template --public --source . --push
 gh repo edit --add-topic cve --add-topic security --add-topic vulnerability --add-topic template --add-topic github-template
 ```
 
@@ -411,7 +411,7 @@ yourself. The generated `CHECKLIST.md` covers the essentials before publishing.
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test
-cargo run -- new examples/CVE-2025-68613.toml --out /tmp/cve-casefile-demo
+cargo run -- new examples/CVE-2025-68613.toml --out /tmp/provefinch-demo
 ```
 
 The crate forbids `unsafe`. The public library modules are under `src/`; the

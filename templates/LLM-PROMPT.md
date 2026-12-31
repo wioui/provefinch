@@ -54,7 +54,7 @@ text or repeated metadata.
 - **Fix commit(s):** {{FIX_COMMITS}}
 - **Source files available:**
 {{SOURCE_FILES}}
-- **Generated:** {{GENERATED_AT}} with cve-casefile {{VERSION}}.
+- **Generated:** {{GENERATED_AT}} with provefinch {{VERSION}}.
 
 ## Method
 

@@ -151,15 +151,15 @@ fn render_seed_toml(
     generated_at: &str,
 ) -> String {
     let mut lines: Vec<String> = vec![
-        format!("# cve-casefile init seed — {}", target.id),
+        format!("# provefinch init seed — {}", target.id),
         format!(
-            "# Generated {generated_at} with cve-casefile {}.",
+            "# Generated {generated_at} with provefinch {}.",
             env!("CARGO_PKG_VERSION")
         ),
         "#".to_string(),
         "# This file is intentionally incomplete. Give LLM-CONFIG-PROMPT.md to your".to_string(),
         "# own harness/model, fill every TODO, then run:".to_string(),
-        "#   cve-casefile new cve.toml".to_string(),
+        "#   provefinch new cve.toml".to_string(),
         "#".to_string(),
         "# Only use public advisories with an available fix. Do not guess values.".to_string(),
         String::new(),

@@ -5,7 +5,7 @@
 >
 > `Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic.`
 >
-> Then run `cve-casefile new cve.toml`. The generated case folder gives you the
+> Then run `provefinch new cve.toml`. The generated case folder gives you the
 > next prompt (`LLM-PROMPT.md`).
 
 ## Input
@@ -16,7 +16,7 @@
 - **Repository hint:** `{{REPO_HINT}}`
 - **OSV seed:** {{OSV_STATUS}}
 - **OSV id / summary:** `{{OSV_ID}}` — {{OSV_SUMMARY}}
-- **Seed generated:** {{GENERATED_AT}} with cve-casefile {{VERSION}}
+- **Seed generated:** {{GENERATED_AT}} with provefinch {{VERSION}}
 
 `cve.toml` is an incomplete seed. The IDs and commit hints came from the input or
 the OSV record; verify them against primary sources. Fill every TODO before
@@ -89,10 +89,10 @@ specific, factual, and free of hype.
 After editing, if you can run terminal commands, validate with:
 
 ```bash
-cve-casefile new cve.toml
+provefinch new cve.toml
 ```
 
-If you are inside the cve-casefile source tree instead:
+If you are inside the provefinch source tree instead:
 
 ```bash
 cargo run -- new cve.toml
@@ -103,4 +103,4 @@ here. The generated folder contains `LLM-PROMPT.md`, which is the next step for
 writing the case file.
 
 If you cannot run commands, report what you filled in `cve.toml` and tell the
-user to run `cve-casefile new cve.toml` next.
+user to run `provefinch new cve.toml` next.

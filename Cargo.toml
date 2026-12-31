@@ -1,12 +1,12 @@
 [package]
-name = "cve-casefile"
+name = "provefinch"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Generate an evidence-backed CVE case file from a CVE ID, advisory, or config, with LLM drafting and verification prompts."
 license = "MIT"
-repository = "https://github.com/wioui/cve-casefile"
-documentation = "https://docs.rs/cve-casefile"
+repository = "https://github.com/wioui/provefinch"
+documentation = "https://docs.rs/provefinch"
 readme = "README.md"
 keywords = ["cve", "security", "poc", "vulnerability", "casefile"]
 categories = ["command-line-utilities", "security"]

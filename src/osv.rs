@@ -52,7 +52,7 @@ pub fn fetch_osv(config: &Config) -> Result<Option<Value>> {
 
 /// Fetch the first available OSV record for a list of identifiers.
 ///
-/// This is also used by `cve-casefile init`, where the input may be a CVE ID,
+/// This is also used by `provefinch init`, where the input may be a CVE ID,
 /// a GHSA ID, or an advisory URL rather than a complete config.
 pub fn fetch_osv_by_ids(identifiers: &[String]) -> Result<Option<Value>> {
     let mut seen = Vec::new();

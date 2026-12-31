@@ -70,4 +70,4 @@ This is an independent reproduction of a public advisory. The original reporter 
 
 ---
 
-*Generated with cve-casefile {{VERSION}} from public advisory and commit evidence. [LLM prompt](LLM-PROMPT.md) · [Verification prompt](LLM-VERIFY-PROMPT.md) · [GitHub metadata](GITHUB.md) · [Evidence](evidence/README.md).*
+*Generated with provefinch {{VERSION}} from public advisory and commit evidence. [LLM prompt](LLM-PROMPT.md) · [Verification prompt](LLM-VERIFY-PROMPT.md) · [GitHub metadata](GITHUB.md) · [Evidence](evidence/README.md).*

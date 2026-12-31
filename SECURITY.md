@@ -1,6 +1,6 @@
 # Security policy
 
-## Reporting a vulnerability in cve-casefile
+## Reporting a vulnerability in provefinch
 
 Please do not open a public issue for security problems in this tool. Use
 GitHub's private vulnerability reporting: open the repository's **Security** tab
@@ -13,7 +13,7 @@ Include:
 - the security impact, and
 - any suggested fix, if you have one.
 
-This policy covers vulnerabilities in the `cve-casefile` tool itself. It does
+This policy covers vulnerabilities in the `provefinch` tool itself. It does
 not cover the third-party CVEs that the tool documents. If you are reporting a
 new vulnerability in another product, follow that vendor's disclosure process.
 

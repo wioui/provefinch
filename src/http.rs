@@ -9,7 +9,7 @@ use ureq::Agent;
 
 use crate::error::Result;
 
-pub const USER_AGENT: &str = concat!("cve-casefile/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("provefinch/", env!("CARGO_PKG_VERSION"));
 
 fn agent() -> Agent {
     let config = Agent::config_builder()

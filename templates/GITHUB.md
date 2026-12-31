@@ -40,4 +40,4 @@ git commit -m "Add {{CVE_ID}} case file"
 - [ ] Social preview is uploaded.
 - [ ] Draft status is removed from `README.md`.
 
-*Generated with cve-casefile {{VERSION}}.*
+*Generated with provefinch {{VERSION}}.*

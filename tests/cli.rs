@@ -5,7 +5,7 @@ use std::process::Command;
 use regex::Regex;
 use tempfile::TempDir;
 
-const BIN: &str = env!("CARGO_BIN_EXE_cve-casefile");
+const BIN: &str = env!("CARGO_BIN_EXE_provefinch");
 
 const CONFIG: &str = r#"
 id = "CVE-2025-0001"
@@ -235,7 +235,7 @@ fn init_offline_creates_seed_prompt_and_reminds_next_steps() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("Initialized"));
     assert!(stdout.contains("LLM-CONFIG-PROMPT.md"));
-    assert!(stdout.contains("cve-casefile new"));
+    assert!(stdout.contains("provefinch new"));
     assert!(stdout.contains("LLM-PROMPT.md"));
     assert!(stdout.contains("LLM-VERIFY-PROMPT.md"));
 }

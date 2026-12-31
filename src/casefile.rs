@@ -478,7 +478,7 @@ fn build_evidence_readme(
     let mut lines: Vec<String> = vec![
         format!("# Evidence — {}", config.id),
         String::new(),
-        format!("Generated with cve-casefile {VERSION} on {generated_at}."),
+        format!("Generated with provefinch {VERSION} on {generated_at}."),
         String::new(),
         "This folder is the raw evidence behind the case file. Read it before writing the analysis.".to_string(),
         String::new(),
@@ -663,7 +663,7 @@ fn build_record(
 
     json!({
         "schema_version": 1,
-        "generated_by": format!("cve-casefile {VERSION}"),
+        "generated_by": format!("provefinch {VERSION}"),
         "generated_at": generated_at,
         "status": "draft",
         "id": config.id,

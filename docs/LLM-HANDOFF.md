@@ -1,6 +1,6 @@
 # LLM handoff: let your own model write the analysis
 
-`cve-casefile` is provider-agnostic. It does not call a model, store an API key,
+`provefinch` is provider-agnostic. It does not call a model, store an API key,
 or ship a provider-specific integration. It turns the evidence preparation into
 a small, explicit **LLM handoff** package:
 
@@ -25,9 +25,9 @@ a small, explicit **LLM handoff** package:
 ## 0. Start from only a CVE ID or advisory
 
 ```bash
-cve-casefile init CVE-2026-140097
-# or: cve-casefile init GHSA-p4f5-76q4-ffq7
-# or: cve-casefile init https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
+provefinch init CVE-2026-140097
+# or: provefinch init GHSA-p4f5-76q4-ffq7
+# or: provefinch init https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
 ```
 
 `init` creates a seed folder:
@@ -48,7 +48,7 @@ Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve
 The model fills `product`, `repo`, `fix_commits`, `title`, `type`,
 `description`, `affected`, `patched`, `requirements`, optional `repro`, and
 related fields. It must verify prefilled OSV values rather than trusting them.
-Once `cve.toml` is valid, run `cve-casefile new cve.toml`.
+Once `cve.toml` is valid, run `provefinch new cve.toml`.
 
 If OSV has no record, `init` still works without `--offline`; `seed-osv.json`
 is simply absent and the prompt tells the model to find the advisory with its
@@ -60,7 +60,7 @@ A capable coding harness can run the whole chain in the same session. After
 `init`, give it this wrapper:
 
 ```text
-Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run `cve-casefile new cve.toml --out ../case-output`, open that generated folder, read its LLM-PROMPT.md, and complete README.md. If Docker/OrbStack is available, run the PoC, record the real results in LLM-VERIFY-PROMPT.md, and follow that prompt too. Never invent verification results: if you cannot run a step for real, stop and report what remains.
+Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run `provefinch new cve.toml --out ../case-output`, open that generated folder, read its LLM-PROMPT.md, and complete README.md. If Docker/OrbStack is available, run the PoC, record the real results in LLM-VERIFY-PROMPT.md, and follow that prompt too. Never invent verification results: if you cannot run a step for real, stop and report what remains.
 ```
 
 This works because every handoff is a file in the workspace. It requires file
@@ -77,7 +77,7 @@ verification before publishing. If the agent cannot run the PoC, the case stays
 ## 1. Generate the case file
 
 ```bash
-cve-casefile new examples/etherpad-CVE-2026-114516.toml
+provefinch new examples/etherpad-CVE-2026-114516.toml
 ```
 
 `--offline` still generates the prompts and the evidence from the local config,
@@ -154,7 +154,7 @@ clearly marked. It never turns an untested step into a verified one.
 
 ## Model and provider choice
 
-There is nothing to configure in `cve-casefile`:
+There is nothing to configure in `provefinch`:
 
 - Use any hosted model you already pay for.
 - Use a local model with a file-reading harness.
@@ -173,5 +173,5 @@ If you only want to refresh the evidence and prompt without touching the target
 repository, use a fresh `--out` directory:
 
 ```bash
-cve-casefile new cve.toml --out /tmp/cve-case-review
+provefinch new cve.toml --out /tmp/cve-case-review
 ```

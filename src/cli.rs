@@ -12,7 +12,7 @@ use crate::seo;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "cve-casefile",
+    name = "provefinch",
     version,
     about = "Generate an evidence-backed CVE case file from a CVE ID, advisory, or fix commit",
     long_about = "Generate an evidence-backed CVE case file from a CVE ID, advisory URL, or a prepared config.\n\nUse `init` to seed a config from a CVE/GHSA identifier and an LLM prompt that fills the research fields. Use `new` to fetch evidence, patches, source context, and generate the case tree."
@@ -102,14 +102,14 @@ fn run_init(args: &InitArgs) -> Result<()> {
     );
     println!("  3. Review the filled cve.toml, then generate the case:");
     println!(
-        "       cve-casefile new {}",
+        "       provefinch new {}",
         outcome.dir.join("cve.toml").display()
     );
     println!(
         "  4. In the generated case folder, follow LLM-PROMPT.md, verify the PoC, then LLM-VERIFY-PROMPT.md."
     );
     println!();
-    println!("Note: `cve-casefile new` rejects the seed until the TODO fields are filled.");
+    println!("Note: `provefinch new` rejects the seed until the TODO fields are filled.");
     Ok(())
 }
 

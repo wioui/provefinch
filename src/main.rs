@@ -2,7 +2,7 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
-use cve_casefile::cli::{Cli, run};
+use provefinch::cli::{Cli, run};
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
