@@ -46,6 +46,8 @@ TODO: add the minimal proof of concept here.
 
 ## Verification
 
+provefinch does not check who ran a proof of concept. "Verified" in a case file is what its author says; the Verification section says who or what ran it.
+
 <!-- Not run yet. After testing, update this section or use LLM-VERIFY-PROMPT.md. -->
 
 ## Impact

@@ -68,6 +68,7 @@ run commands, and do not claim more than the results show.
 
 ## Hard rules
 
+- **Say who or what ran it.** provefinch does not check who ran the proof of concept. "Verified" is what the author of this case file says. In the Verification section, state who or what ran it (a person, an agent, or both), with the date and environment.
 - Do not invent a status code, output, file content, image tag, or date.
 - Do not claim that admin login, plugin installation, or RCE is verified unless
   that specific step was actually run and recorded.
