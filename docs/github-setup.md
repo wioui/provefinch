@@ -37,6 +37,9 @@ https://wioui.github.io/provefinch/
 - Enable GitHub private vulnerability reporting (Security → Advisories).
 - Add a 1280×640 social preview image that shows the CLI name and a sample
   generated file tree.
+- Allow only the actions CI uses (Settings → Actions → General), each with `@*`:
+  `actions/checkout@*`, `dtolnay/rust-toolchain@*`, `Swatinem/rust-cache@*`.
+  Without `@*`, CI fails at startup. Workflows still pin each one to a commit.
 - Release `v0.1.0` so the Releases page and tags become crawlable entry points.
 
 ## Landing page
