@@ -121,6 +121,16 @@ fn dedupe(values: Vec<String>) -> Vec<String> {
         .collect()
 }
 
+fn read_config_text(path: &Path) -> Result<String> {
+    fs::read_to_string(path).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            Error::NotFound(format!("config file not found: {}", path.display()))
+        } else {
+            Error::Io(error)
+        }
+    })
+}
+
 /// Normalize a full or abbreviated commit SHA, accepting a GitHub commit URL.
 pub fn normalize_commit(value: &str) -> Result<String> {
     let trimmed = value.trim().trim_end_matches('/');
@@ -135,9 +145,37 @@ pub fn normalize_commit(value: &str) -> Result<String> {
 
 impl Config {
     pub fn load(path: &Path) -> Result<Self> {
-        let text = fs::read_to_string(path)
-            .map_err(|error| Error::Config(format!("cannot read {}: {error}", path.display())))?;
+        let text = read_config_text(path)?;
         Self::parse(&text)
+    }
+
+    /// Load and validate for `provefinch check`: names every empty required
+    /// field at once before running the full validation.
+    pub fn load_checked(path: &Path) -> Result<Self> {
+        let text = read_config_text(path)?;
+        Self::check_text(&text)
+    }
+
+    fn check_text(text: &str) -> Result<Self> {
+        let raw: toml::Value = toml::from_str(text)?;
+        let mut missing = Vec::new();
+        for field in ["id", "product", "repo"] {
+            let present = match raw.get(field) {
+                None => false,
+                Some(toml::Value::String(value)) => !value.trim().is_empty(),
+                Some(_) => true,
+            };
+            if !present {
+                missing.push(field);
+            }
+        }
+        if !missing.is_empty() {
+            return Err(Error::Config(format!(
+                "missing required field(s): {}",
+                missing.join(", ")
+            )));
+        }
+        Self::parse(text)
     }
 
     pub fn parse(text: &str) -> Result<Self> {

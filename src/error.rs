@@ -40,6 +40,51 @@ pub enum Error {
 
     #[error("HTTP 429 rate limit for {0}; wait and try again")]
     RateLimited(String),
+
+    #[error("{0}")]
+    Usage(String),
+
+    #[error("{0}")]
+    NotFound(String),
+
+    #[error("network error: {0}")]
+    Network(String),
+}
+
+impl Error {
+    /// Stable error code used in `--json` output and documented in docs/json.md.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Error::Usage(_) => "usage",
+            Error::NotFound(_) => "not_found",
+            Error::Config(_) | Error::Toml(_) => "invalid_config",
+            Error::OutputExists(_) | Error::OutputNotDirectory(_) | Error::UnsafeForce(_) => {
+                "output_exists"
+            }
+            Error::Http(_) | Error::RateLimited(_) | Error::Network(_) => "network",
+            _ => "error",
+        }
+    }
+
+    /// Short next step shown to agents and users.
+    pub fn next_step(&self) -> &'static str {
+        match self {
+            Error::Usage(_) => "Run `provefinch <command> --help` and correct the command.",
+            Error::NotFound(_) => {
+                "Check the CVE or GHSA number, or the path, with the user and try again."
+            }
+            Error::Config(_) | Error::Toml(_) => {
+                "Correct cve.toml, then run `provefinch check cve.toml` again."
+            }
+            Error::OutputExists(_) | Error::OutputNotDirectory(_) | Error::UnsafeForce(_) => {
+                "Choose another --out folder. Use --force only if the user agrees."
+            }
+            Error::Http(_) | Error::RateLimited(_) | Error::Network(_) => {
+                "Try once more, then tell the user."
+            }
+            _ => "Stop, and give the user this message.",
+        }
+    }
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

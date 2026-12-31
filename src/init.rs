@@ -50,6 +50,8 @@ pub struct InitOutcome {
     pub target_id: String,
     pub has_osv: bool,
     pub warnings: Vec<String>,
+    pub files: Vec<String>,
+    pub fields_to_fill: usize,
 }
 
 fn normalize_ghsa(value: &str) -> String {
@@ -60,7 +62,7 @@ fn normalize_ghsa(value: &str) -> String {
 pub fn parse_target(input: &str) -> Result<Target> {
     let input = input.trim();
     if input.is_empty() {
-        return Err(Error::Config("input cannot be empty".into()));
+        return Err(Error::Usage("input cannot be empty".into()));
     }
 
     let cve = CVE_IN_TEXT_RE
@@ -74,7 +76,7 @@ pub fn parse_target(input: &str) -> Result<Target> {
         .map(|captures| format!("{}/{}", &captures[1], &captures[2]));
 
     if cve.is_none() && ghsa.is_none() {
-        return Err(Error::Config(
+        return Err(Error::Usage(
             "input must contain a CVE ID (CVE-YYYY-NNNNN) or a GHSA ID".into(),
         ));
     }
@@ -311,7 +313,7 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
         {
             candidates.push(target.id.clone());
         }
-        osv::fetch_osv_by_ids(&candidates, &mut report)?
+        Some(osv::fetch_osv_required(&candidates)?)
     };
 
     apply_osv(&mut target, osv.as_ref());
@@ -353,11 +355,14 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
     let seed = render_seed_toml(&target, &fix_commits, &cwe, &generated_at);
     let prompt = render_config_prompt(&target, osv.as_ref(), &generated_at)?;
 
+    let fields_to_fill = seed.lines().filter(|line| line.contains("TODO")).count();
+    let mut files = Vec::new();
     let seed_path = out_dir.join("cve.toml");
     if seed_path.exists() {
         let existing = fs::read_to_string(&seed_path)?;
         if existing != seed {
             fs::write(out_dir.join("cve.generated.toml"), seed)?;
+            files.push("cve.generated.toml".to_string());
             report.warn(
                 "kept existing cve.toml because it differs from the new seed; wrote cve.generated.toml",
             );
@@ -367,11 +372,14 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
     } else {
         fs::write(&seed_path, seed)?;
     }
+    files.insert(0, "cve.toml".to_string());
     fs::write(out_dir.join("LLM-CONFIG-PROMPT.md"), prompt)?;
+    files.push("LLM-CONFIG-PROMPT.md".to_string());
 
     let osv_path = out_dir.join("seed-osv.json");
     if let Some(record) = &osv {
         fs::write(&osv_path, serde_json::to_string_pretty(record)? + "\n")?;
+        files.push("seed-osv.json".to_string());
     } else if osv_path.exists() {
         fs::remove_file(&osv_path)?;
     }
@@ -381,6 +389,8 @@ pub fn init(input: &str, out: Option<&Path>, force: bool, offline: bool) -> Resu
         target_id: target.id,
         has_osv: osv.is_some(),
         warnings: report.warnings,
+        files,
+        fields_to_fill,
     })
 }
 

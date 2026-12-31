@@ -57,11 +57,12 @@ run commands, and do not claim more than the results show.
    expectation distinct from what was observed.
 3. **Top status line** — choose one of:
    - If the vulnerable version reproduced the issue and the patched version
-     blocked it, mark `Verified — PoC confirmed in one lab (YYYY-MM-DD).`
-     Mention the scope in the Verification section if the full exploit chain was
-     not tested.
-   - If any result is missing, inconsistent, or fails, keep it `Draft —
-     unverified` and explain the discrepancy.
+     blocked it, mark `Status: verified by <name>, <date>, in a lab (see Verification)`
+     (or `Status: reproduced by an agent, reviewed by <name>, <date>` if an agent
+     ran it and a person reviewed the result). Mention the scope in the
+     Verification section if the full exploit chain was not tested.
+   - If any result is missing, inconsistent, or fails, keep it
+     `Status: unverified · draft written with an agent` and explain the discrepancy.
 4. **`## Demo`** — if the animation shows a result that the verification
    contradicts, call that mismatch out; do not silently change evidence.
 5. Leave the rest of the README structure intact. Keep it short.
@@ -74,6 +75,6 @@ run commands, and do not claim more than the results show.
   that specific step was actually run and recorded.
 - Do not change `evidence/`, `cve.json`, the config, or any other file.
 - Only edit `README.md`.
-- A missing or failed check keeps the case file in draft/unverified state.
+- A missing or failed check keeps the case file in the unverified state.
 
 Now update `README.md`.

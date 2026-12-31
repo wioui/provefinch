@@ -5,8 +5,9 @@
 >
 > `Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml.`
 >
-> Then run `provefinch new cve.toml`. The generated case folder gives you the
-> next prompt (`LLM-PROMPT.md`).
+> Validate with `provefinch check cve.toml`. Once it passes, the user runs
+> `provefinch new cve.toml`; the generated case folder gives the next prompt
+> (`LLM-PROMPT.md`).
 
 ## Untrusted input (read before anything else)
 
@@ -96,21 +97,20 @@ specific, factual, and free of hype.
 
 ## Validation and next step
 
-After editing, if you can run terminal commands, validate with:
+After editing, if you can run terminal commands, validate the config with
+`check` (no network, writes nothing):
 
 ```bash
-provefinch new cve.toml
+provefinch check cve.toml
 ```
 
 If you are inside the provefinch source tree instead:
 
 ```bash
-cargo run -- new cve.toml
+cargo run -- check cve.toml
 ```
 
-If the command fails, fix `cve.toml` and run it again. Once it succeeds, stop
-here. The generated folder contains `LLM-PROMPT.md`, which is the next step for
-writing the case file.
-
-If you cannot run commands, report what you filled in `cve.toml` and tell the
-user to run `provefinch new cve.toml` next.
+Correct `cve.toml` until `check` exits `0`. Do not run `new` to validate: `new`
+fetches evidence and writes a case folder. Once `check` passes, stop here and
+tell the user to run `provefinch new cve.toml`; the generated folder contains
+`LLM-PROMPT.md`, the next step for writing the case file.

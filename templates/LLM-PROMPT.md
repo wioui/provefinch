@@ -127,11 +127,11 @@ outside `README.md`.
   systems.
 - **Do not expose real secrets.** Use placeholders where output would contain
   credentials or tokens.
-- **Status.** Set the top status line to:
-  `Draft — LLM-assisted; unverified.`
-  Do not mark the case file as verified, confirmed, or published. A human must
-  complete `CHECKLIST.md` and actually run the proof of concept in a lab. The post-verification prompt
-  is `LLM-VERIFY-PROMPT.md`.
+- **Status.** Keep the top status line at:
+  `Status: unverified · draft written with an agent`
+  Do not mark the case file as verified, reproduced, or published. A human must
+  complete `CHECKLIST.md` and actually run the proof of concept in a lab. The
+  post-verification prompt is `LLM-VERIFY-PROMPT.md`.
 - **Pinned facts.** Use the affected/fixed versions and commit IDs from the
   evidence. Do not silently change them.
 - **Scope.** Only edit `README.md` and create the optional demo asset
@@ -176,7 +176,7 @@ outside `README.md`.
 - [ ] The demo exists at `assets/demo.svg` or `assets/demo.gif`, or the
       placeholder explains why it was not produced.
 - [ ] The original reporter and maintainers are credited.
-- [ ] The status line is a draft, not verified.
+- [ ] The status line is unverified.
 - [ ] Only `README.md` and the optional demo asset were created or edited.
 
 Now write the completed `README.md` (and the demo asset).

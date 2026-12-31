@@ -6,7 +6,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::http;
 use crate::report::Report;
 
@@ -54,10 +54,58 @@ pub fn fetch_osv(config: &Config, report: &mut Report) -> Result<Option<Value>> 
     fetch_osv_by_ids(&candidates, report)
 }
 
+/// Fetch an OSV record for `init`, where a missing record is an error.
+///
+/// A 404 for every candidate is `not_found`; a failed request is `network`.
+pub fn fetch_osv_required(identifiers: &[String]) -> Result<Value> {
+    let mut network_error: Option<String> = None;
+    let mut tried: Vec<String> = Vec::new();
+    for identifier in identifiers {
+        if identifier.is_empty()
+            || tried
+                .iter()
+                .any(|existing| existing.eq_ignore_ascii_case(identifier))
+        {
+            continue;
+        }
+        tried.push(identifier.clone());
+
+        let url = format!("{OSV_BASE}/{identifier}");
+        match http::get_text(&url) {
+            Ok(body) => match serde_json::from_str::<Value>(&body) {
+                Ok(value) if value.is_object() => return Ok(value),
+                Ok(_) => {
+                    network_error = Some(format!(
+                        "OSV returned a non-object payload for {identifier}"
+                    ));
+                }
+                Err(error) => {
+                    network_error = Some(format!(
+                        "OSV returned invalid JSON for {identifier}: {error}"
+                    ));
+                }
+            },
+            Err(Error::Http(ureq::Error::StatusCode(404))) => {}
+            Err(error) => {
+                network_error = Some(format!("OSV lookup failed for {identifier}: {error}"));
+            }
+        }
+    }
+
+    if let Some(message) = network_error {
+        Err(Error::Network(message))
+    } else {
+        Err(Error::NotFound(format!(
+            "no OSV record found for {}",
+            identifiers.join(" or ")
+        )))
+    }
+}
+
 /// Fetch the first available OSV record for a list of identifiers.
 ///
-/// This is also used by `provefinch init`, where the input may be a CVE ID,
-/// a GHSA ID, or an advisory URL rather than a complete config.
+/// Used by `new`, where a missing record is a warning and a missing piece of
+/// evidence rather than a fatal error.
 pub fn fetch_osv_by_ids(identifiers: &[String], report: &mut Report) -> Result<Option<Value>> {
     let mut seen = Vec::new();
     for identifier in identifiers {

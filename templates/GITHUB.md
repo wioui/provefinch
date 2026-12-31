@@ -38,6 +38,6 @@ git commit -m "Add {{CVE_ID}} case file"
 - [ ] Repository description and topics are set.
 - [ ] Homepage/website points to your write-up.
 - [ ] Social preview is uploaded.
-- [ ] Draft status is removed from `README.md`.
+- [ ] The status line in `README.md` is updated from unverified after a lab run.
 
 *Generated with provefinch {{VERSION}}.*

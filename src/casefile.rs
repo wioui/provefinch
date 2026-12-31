@@ -31,6 +31,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub struct GenerationOutcome {
     pub dir: PathBuf,
     pub report: Report,
+    pub files: Vec<String>,
 }
 
 pub fn generate(
@@ -126,7 +127,7 @@ pub fn generate(
 
     let (advisory_url, advisory_label) = osv::resolve_advisory(config, osv.as_ref());
     let generated_at = Utc::now().format("%Y-%m-%d").to_string();
-    write_output(
+    let files = write_output(
         &out_dir,
         config,
         config_path,
@@ -143,6 +144,7 @@ pub fn generate(
     Ok(GenerationOutcome {
         dir: fs::canonicalize(&out_dir)?,
         report,
+        files,
     })
 }
 
@@ -927,7 +929,7 @@ fn build_record(
         "schema_version": 1,
         "generated_by": format!("provefinch {VERSION}"),
         "generated_at": generated_at,
-        "status": "draft",
+        "status": "unverified",
         "id": config.id,
         "product": config.product,
         "repo": config.repo,
@@ -986,7 +988,8 @@ fn write_output(
     generated_at: &str,
     no_source_snapshot: bool,
     report: &mut Report,
-) -> Result<()> {
+) -> Result<Vec<String>> {
+    let mut files = Vec::new();
     let mut values = build_readme_values(
         config,
         osv,
@@ -1044,6 +1047,7 @@ fn write_output(
         let existing = fs::read_to_string(&readme_path)?;
         if existing != readme {
             fs::write(out_dir.join("README.generated.md"), readme)?;
+            files.push("README.generated.md".to_string());
             report.warn(
                 "kept existing README.md because it differs from the generated draft; wrote README.generated.md",
             );
@@ -1053,12 +1057,19 @@ fn write_output(
     } else {
         fs::write(&readme_path, readme)?;
     }
+    files.push("README.md".to_string());
     fs::write(out_dir.join("SECURITY.md"), SECURITY_TEMPLATE)?;
+    files.push("SECURITY.md".to_string());
     fs::write(out_dir.join("CHECKLIST.md"), checklist)?;
+    files.push("CHECKLIST.md".to_string());
     fs::write(out_dir.join("GITHUB.md"), github)?;
+    files.push("GITHUB.md".to_string());
     fs::write(out_dir.join("LLM-PROMPT.md"), llm_prompt)?;
+    files.push("LLM-PROMPT.md".to_string());
     fs::write(out_dir.join("LLM-VERIFY-PROMPT.md"), llm_verify_prompt)?;
+    files.push("LLM-VERIFY-PROMPT.md".to_string());
     fs::write(out_dir.join("cve.toml"), fs::read_to_string(config_path)?)?;
+    files.push("cve.toml".to_string());
     fs::write(
         out_dir.join("cve.json"),
         serde_json::to_string_pretty(&build_record(
@@ -1072,6 +1083,7 @@ fn write_output(
             no_source_snapshot,
         ))? + "\n",
     )?;
+    files.push("cve.json".to_string());
 
     let evidence_dir = out_dir.join("evidence");
     fs::create_dir_all(&evidence_dir)?;
@@ -1079,12 +1091,16 @@ fn write_output(
         let commits_dir = evidence_dir.join("commits");
         fs::create_dir_all(&commits_dir)?;
         source::write_source_files(out_dir, source_files)?;
+        for source in source_files {
+            files.push(source.local_path.clone());
+        }
     }
     if let Some(osv) = osv {
         fs::write(
             evidence_dir.join("advisory.json"),
             serde_json::to_string_pretty(osv)? + "\n",
         )?;
+        files.push("evidence/advisory.json".to_string());
     }
     if !no_source_snapshot {
         let commits_dir = evidence_dir.join("commits");
@@ -1094,11 +1110,13 @@ fn write_output(
                     commits_dir.join(format!("{}.patch", commit.short_sha())),
                     &commit.patch,
                 )?;
+                files.push(format!("evidence/commits/{}.patch", commit.short_sha()));
             }
         }
     }
     fs::write(evidence_dir.join("README.md"), evidence_readme)?;
-    Ok(())
+    files.push("evidence/README.md".to_string());
+    Ok(files)
 }
 
 #[cfg(test)]

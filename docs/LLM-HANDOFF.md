@@ -48,11 +48,11 @@ Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve
 The model fills `product`, `repo`, `fix_commits`, `title`, `type`,
 `description`, `affected`, `patched`, `requirements`, optional `repro`, and
 related fields. It must verify prefilled OSV values rather than trusting them.
-Once `cve.toml` is valid, run `provefinch new cve.toml`.
+Once `cve.toml` is valid (`provefinch check cve.toml` exits `0`), run
+`provefinch new cve.toml`.
 
-If OSV has no record, `init` still works without `--offline`; `seed-osv.json`
-is simply absent and the prompt tells the model to find the advisory with its
-own search.
+If OSV has no record, `init` fails with `not_found`; check the number with the
+user, or use `init --offline` to seed from the input alone.
 
 ### One-session workflow (capable coding harness)
 
@@ -114,7 +114,7 @@ local file yourself.
   `assets/demo.gif`, showing the PoC command and expected output. Embed it in
   the Demo section.
 - Write the result directly into `README.md`.
-- Keep the status as `Draft — LLM-assisted; unverified`.
+- Keep the status as `Status: unverified · draft written with an agent`.
 - Mark unsupported claims as `TODO: Unverified — ...` rather than guessing.
 - Credit the original reporter and maintainers.
 - Stay non-destructive and public-advisory-only.
@@ -142,7 +142,7 @@ Read LLM-VERIFY-PROMPT.md in full and follow it. Record the verification results
 ```
 
 That prompt updates only `README.md`: it records the tested images, request,
-status, and date, adjusts the draft/verified status, and keeps unverified claims
+status, and date, adjusts the reproduced/verified status, and keeps unverified claims
 clearly marked. It never turns an untested step into a verified one.
 
 ## Lab rules

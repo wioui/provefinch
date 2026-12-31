@@ -115,7 +115,7 @@ fn offline_generation_creates_a_complete_skeleton() {
 
     let prompt = fs::read_to_string(out_dir.join("LLM-PROMPT.md")).expect("read prompt");
     assert!(prompt.contains("Write the completed analysis directly into README.md"));
-    assert!(prompt.contains("Draft — LLM-assisted; unverified"));
+    assert!(prompt.contains("Status: unverified · draft written with an agent"));
     assert!(prompt.contains("assets/demo.svg"));
     assert!(prompt.contains("500–900 words"));
 
@@ -123,11 +123,11 @@ fn offline_generation_creates_a_complete_skeleton() {
         fs::read_to_string(out_dir.join("LLM-VERIFY-PROMPT.md")).expect("read verify prompt");
     assert!(verify_prompt.contains("Your results"));
     assert!(verify_prompt.contains("Verification"));
-    assert!(verify_prompt.contains("Draft —"));
+    assert!(verify_prompt.contains("Status: unverified · draft written with an agent"));
 
     let record: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(out_dir.join("cve.json")).unwrap()).unwrap();
-    assert_eq!(record["status"], "draft");
+    assert_eq!(record["status"], "unverified");
     assert_eq!(record["id"], "CVE-2025-0001");
     assert_eq!(record["seo"]["topics"][0], "cve");
     assert_eq!(record["llm_prompt"], "LLM-PROMPT.md");
@@ -415,9 +415,196 @@ fn init_offline_creates_seed_prompt_and_reminds_next_steps() {
     assert_no_placeholders(&prompt_path);
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("Initialized"));
+    assert!(stdout.contains("Seeded"));
     assert!(stdout.contains("LLM-CONFIG-PROMPT.md"));
     assert!(stdout.contains("provefinch new"));
     assert!(stdout.contains("LLM-PROMPT.md"));
     assert!(stdout.contains("LLM-VERIFY-PROMPT.md"));
+}
+
+fn parse_json(output: &std::process::Output) -> serde_json::Value {
+    serde_json::from_slice(&output.stdout).expect("stdout should be one JSON object")
+}
+
+#[test]
+fn init_json_output_has_schema_and_kind() {
+    let directory = TempDir::new().expect("temp dir");
+    let out_dir = directory.path().join("seed");
+
+    let output = run(&[
+        "init",
+        "CVE-2026-114516",
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(0));
+
+    let value = parse_json(&output);
+    assert_eq!(value["provefinch"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(value["schema"], 1);
+    assert_eq!(value["kind"], "init");
+    assert!(value["dir"].as_str().unwrap().contains("seed"));
+    assert!(
+        value["files"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("cve.toml"))
+    );
+    assert!(value["fields_to_fill"].as_u64().unwrap() > 0);
+    assert!(value["warnings"].as_array().unwrap().is_empty());
+    assert_eq!(value["next"], "give LLM-CONFIG-PROMPT.md to your agent");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("Seeded CVE-2026-114516"));
+}
+
+#[test]
+fn check_json_output_has_schema_and_kind_and_rejects_the_init_seed() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+
+    let output = run(&["check", config_path.to_str().unwrap(), "--json"]);
+    assert_eq!(output.status.code(), Some(0));
+    let value = parse_json(&output);
+    assert_eq!(value["provefinch"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(value["schema"], 1);
+    assert_eq!(value["kind"], "check");
+    assert_eq!(value["valid"], true);
+    assert_eq!(value["fields_missing"], 0);
+    assert_eq!(
+        value["fix_commits"][0],
+        "1234567890abcdef1234567890abcdef12345678"
+    );
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Checked "));
+
+    let seed_dir = directory.path().join("seed");
+    let init = run(&[
+        "init",
+        "CVE-2026-114516",
+        "--out",
+        seed_dir.to_str().unwrap(),
+        "--offline",
+    ]);
+    assert!(init.status.success());
+    let seed_config = seed_dir.join("cve.toml");
+
+    let output = run(&["check", seed_config.to_str().unwrap(), "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = parse_json(&output);
+    assert_eq!(value["provefinch"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(value["schema"], 1);
+    assert!(value.get("kind").is_none());
+    assert_eq!(value["error"]["code"], "invalid_config");
+    assert!(
+        value["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("product")
+    );
+    assert!(value["error"]["next"].as_str().unwrap().contains("check"));
+    assert!(String::from_utf8_lossy(&output.stderr).starts_with("error: invalid config"));
+}
+
+#[test]
+fn new_json_output_has_schema_and_kind() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(0));
+
+    let value = parse_json(&output);
+    assert_eq!(value["provefinch"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(value["schema"], 1);
+    assert_eq!(value["kind"], "new");
+    assert!(value["dir"].as_str().unwrap().ends_with("casefile"));
+    assert!(
+        value["files"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("README.md"))
+    );
+    assert_eq!(value["missing"], serde_json::json!([]));
+    assert_eq!(value["warnings"], serde_json::json!([]));
+    assert_eq!(value["status"], "unverified");
+    assert_eq!(value["next"], "read evidence/README.md and LLM-PROMPT.md");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("Filed casefile"));
+    assert!(stderr.contains("status: unverified"));
+}
+
+#[test]
+fn github_json_output_has_schema_and_kind() {
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+
+    let output = run(&["github", config_path.to_str().unwrap(), "--json"]);
+    assert_eq!(output.status.code(), Some(0));
+
+    let value = parse_json(&output);
+    assert_eq!(value["provefinch"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(value["schema"], 1);
+    assert_eq!(value["kind"], "github");
+    assert_eq!(
+        value["repo_name"],
+        "example-CVE-2025-0001-exploit-provefinch"
+    );
+    assert!(
+        value["topics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|topic| topic == "provefinch")
+    );
+    assert!(!value["commands"].as_array().unwrap().is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Printed "));
+}
+
+#[test]
+fn json_errors_use_stable_codes() {
+    let output = run(&["init", "not-an-id", "--offline", "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = parse_json(&output);
+    assert_eq!(value["schema"], 1);
+    assert_eq!(value["error"]["code"], "usage");
+    assert!(String::from_utf8_lossy(&output.stderr).starts_with("error: "));
+
+    let output = run(&["new", "/nonexistent/cve.toml", "--offline", "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = parse_json(&output);
+    assert_eq!(value["error"]["code"], "not_found");
+
+    let output = run(&["definitely-not-a-command", "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = parse_json(&output);
+    assert_eq!(value["schema"], 1);
+    assert_eq!(value["error"]["code"], "usage");
+
+    let directory = TempDir::new().expect("temp dir");
+    let config_path = write_config(&directory);
+    let out_dir = directory.path().join("casefile");
+    fs::create_dir(&out_dir).unwrap();
+    fs::write(out_dir.join("keep.txt"), "do not delete").unwrap();
+    let output = run(&[
+        "new",
+        config_path.to_str().unwrap(),
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = parse_json(&output);
+    assert_eq!(value["error"]["code"], "output_exists");
 }

@@ -2,7 +2,7 @@
 
 {{BADGES}}
 
-> **Status:** Draft — complete [CHECKLIST.md](CHECKLIST.md) before publishing.  
+> **Status:** unverified · draft written with an agent. Complete [CHECKLIST.md](CHECKLIST.md) before publishing.  
 > **CVE:** [{{CVE_ID}}]({{CVE_URL}}) · **Advisory:** [{{ADVISORY_LABEL}}]({{ADVISORY_URL}}) · **Fix:** {{FIX_COMMITS}}
 
 > [!WARNING]
