@@ -66,6 +66,7 @@ fn offline_generation_creates_a_complete_skeleton() {
 
     for file in [
         "README.md",
+        "SECURITY.md",
         "LLM-PROMPT.md",
         "LLM-VERIFY-PROMPT.md",
         "CHECKLIST.md",
@@ -85,6 +86,14 @@ fn offline_generation_creates_a_complete_skeleton() {
     assert!(readme.contains("## Reproduction"));
     assert!(readme.contains("## Verification"));
     assert!(readme.contains("**CWE:** TODO: add CWE · **CVSS:** TODO: add CVSS"));
+    let first_lines: String = readme.lines().take(15).collect::<Vec<_>>().join("\n");
+    assert!(first_lines.contains("Public, patched vulnerability · lab use only."));
+    assert!(
+        first_lines.contains("This case file should contain no binaries and no package installs.")
+    );
+    let security = fs::read_to_string(out_dir.join("SECURITY.md")).expect("read security");
+    assert!(security.contains("Report a vulnerability"));
+    assert!(security.contains("https://github.com/wioui/provefinch"));
 
     let positions: Vec<usize> = [
         "## Summary",

@@ -5,6 +5,10 @@
 > **Status:** Draft — complete [CHECKLIST.md](CHECKLIST.md) before publishing.  
 > **CVE:** [{{CVE_ID}}]({{CVE_URL}}) · **Advisory:** [{{ADVISORY_LABEL}}]({{ADVISORY_URL}}) · **Fix:** {{FIX_COMMITS}}
 
+> [!WARNING]
+> **Public, patched vulnerability · lab use only.** This case file reproduces a public advisory that already has a fix. Only test systems you own or have written permission to test, in a lab copy rather than production. A proof of concept that fails does not mean a system is safe: upgrade to the patched version. The name of this repository is not proof of anything: read every command before you run it. This case file should contain no binaries and no package installs. "Verified" is the author's claim; provefinch does not check it. Provided as is, with no warranty. Not legal advice.
+> Generated with [provefinch](https://github.com/wioui/provefinch) from public sources.
+
 ## Summary
 
 {{SUMMARY}}

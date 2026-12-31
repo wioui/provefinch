@@ -22,6 +22,7 @@ const CHECKLIST_TEMPLATE: &str = include_str!("../templates/CHECKLIST.md");
 const GITHUB_TEMPLATE: &str = include_str!("../templates/GITHUB.md");
 const LLM_PROMPT_TEMPLATE: &str = include_str!("../templates/LLM-PROMPT.md");
 const LLM_VERIFY_PROMPT_TEMPLATE: &str = include_str!("../templates/LLM-VERIFY-PROMPT.md");
+const SECURITY_TEMPLATE: &str = "# Security\n\nThis case file reproduces a public vulnerability that already has a fix. Report vulnerabilities in the software it documents to the vendor, not here.\n\nIf you think something in this repository is harmful, open an issue or a private report and we will look at it. For a security problem in provefinch itself, use GitHub's private vulnerability reporting: open the **Security** tab of https://github.com/wioui/provefinch and choose **Report a vulnerability**. We aim to reply within 7 days.\n";
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -781,6 +782,7 @@ fn write_output(
     );
 
     fs::write(out_dir.join("README.md"), readme)?;
+    fs::write(out_dir.join("SECURITY.md"), SECURITY_TEMPLATE)?;
     fs::write(out_dir.join("CHECKLIST.md"), checklist)?;
     fs::write(out_dir.join("GITHUB.md"), github)?;
     fs::write(out_dir.join("LLM-PROMPT.md"), llm_prompt)?;
