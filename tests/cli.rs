@@ -193,3 +193,49 @@ fn github_command_prints_quick_wins() {
     assert!(stdout.contains("gh repo create"));
     assert!(stdout.contains("--add-topic example-topic"));
 }
+
+#[test]
+fn init_offline_creates_seed_prompt_and_reminds_next_steps() {
+    let directory = TempDir::new().expect("temp dir");
+    let out_dir = directory.path().join("seed");
+    let input = "https://github.com/example/product/security/advisories/GHSA-aaaa-bbbb-cccc";
+
+    let output = run(&[
+        "init",
+        input,
+        "--out",
+        out_dir.to_str().unwrap(),
+        "--offline",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let seed_path = out_dir.join("cve.toml");
+    let prompt_path = out_dir.join("LLM-CONFIG-PROMPT.md");
+    assert!(seed_path.exists());
+    assert!(prompt_path.exists());
+    assert!(!out_dir.join("seed-osv.json").exists());
+
+    let seed = fs::read_to_string(&seed_path).expect("read seed");
+    assert!(seed.contains("id = \"GHSA-aaaa-bbbb-cccc\""));
+    assert!(seed.contains("repo = \"example/product\""));
+    assert!(seed.contains("product = \"\""));
+    assert!(seed.contains("fix_commits = []"));
+    assert!(seed.contains("TODO: short product name"));
+    let _: toml::Value = toml::from_str(&seed).expect("seed should be valid TOML");
+
+    let prompt = fs::read_to_string(&prompt_path).expect("read prompt");
+    assert!(prompt.contains("complete cve.toml"));
+    assert!(prompt.contains("example/product"));
+    assert_no_placeholders(&prompt_path);
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Initialized"));
+    assert!(stdout.contains("LLM-CONFIG-PROMPT.md"));
+    assert!(stdout.contains("cve-casefile new"));
+    assert!(stdout.contains("LLM-PROMPT.md"));
+    assert!(stdout.contains("LLM-VERIFY-PROMPT.md"));
+}

@@ -1,0 +1,106 @@
+# CVE config bootstrap — {{TARGET_ID}}
+
+> **How to use this file:** open this folder in your favourite coding harness
+> (Claude Code, OpenCode, Codex, Cursor, etc.) and say:
+>
+> `Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic.`
+>
+> Then run `cve-casefile new cve.toml`. The generated case folder gives you the
+> next prompt (`LLM-PROMPT.md`).
+
+## Input
+
+- **Target:** `{{TARGET_ID}}`
+- **Original input:** `{{TARGET_INPUT}}`
+- **Advisory:** `{{ADVISORY}}`
+- **Repository hint:** `{{REPO_HINT}}`
+- **OSV seed:** {{OSV_STATUS}}
+- **OSV id / summary:** `{{OSV_ID}}` — {{OSV_SUMMARY}}
+- **Seed generated:** {{GENERATED_AT}} with cve-casefile {{VERSION}}
+
+`cve.toml` is an incomplete seed. The IDs and commit hints came from the input or
+the OSV record; verify them against primary sources. Fill every TODO before
+running the case generator.
+
+## Your job
+
+Research this vulnerability using your own web/GitHub tools and complete
+`cve.toml` for a public, patched advisory.
+
+Use primary sources, in this order:
+
+1. The official vendor advisory and the GitHub Security Advisory.
+2. The repository's fix commit(s), pull request(s), and release notes.
+3. The CVE / GHSA / OSV record (if `seed-osv.json` exists, read it).
+4. Official project docs or Docker image tags for the optional `repro` field.
+
+If a field cannot be verified, leave it blank or keep its TODO comment. Never
+guess.
+
+## Field guide
+
+| Field | What to put there |
+|---|---|
+| `product` | Short product name, e.g. `Vite`, `Etherpad`, `Django` |
+| `repo` | Primary GitHub repository as `owner/name` |
+| `advisory` | GHSA ID, vendor advisory ID, or advisory URL |
+| `fix_commits` | Full 40-character SHAs of fix commits, including branch backports listed by the advisory |
+| `title` | `<product> — <id>: <short vulnerability name>` |
+| `type` | Vulnerability class, e.g. `Remote Code Execution` |
+| `description` | One factual sentence, max 350 characters |
+| `affected` | Exact vulnerable version range(s) from the advisory |
+| `patched` | Exact fixed version(s) from the advisory |
+| `requirements` | Attacker preconditions, one list item per condition |
+| `cwe` | CWE ID(s) only when verified |
+| `topics` | A few accurate GitHub topics (optional) |
+| `repro` | Optional, short, verified lab commands with image/version |
+
+Keep the generated README short: `title`, `type`, and `description` should be
+specific, factual, and free of hype.
+
+## Rules (hard)
+
+- **Public and patched only.** If there is no public advisory or no fixed
+  release, stop and tell the user. Do not fill a config for a zero-day.
+- **No fabrication.** Do not invent commit SHAs, repositories, version ranges,
+  advisory IDs, requirements, or reproduction commands. Leave a TODO instead.
+- **Verify prefilled values.** `fix_commits`, `advisory`, `cwe`, and `repo` may
+  have been auto-detected from OSV or the input URL. Check that they point to
+  the actual primary advisory, repository, and fix commits.
+- **Fix commits.** Use full 40-character SHAs. Prefer commits referenced by the
+  advisory. Include all relevant branch/backport fix commits it lists.
+- **GHSA-only input.** If `id` is a GHSA ID and you find its CVE alias, replace
+  `id` with the CVE ID and keep the GHSA ID in `advisory`. Do not change a CVE
+  `id` to a GHSA.
+- **Product and repo.** Use the canonical upstream GitHub repository, not a
+  fork, mirror, or third-party PoC repository.
+- **Scope.** Only edit `cve.toml`. Do not change `LLM-CONFIG-PROMPT.md`,
+  `seed-osv.json`, or any other file in this folder.
+- **Valid TOML.** Keep the file valid TOML. Only put values in the fields that
+  already exist in the seed unless you need to add `cwe`, `topics`, `author`, or
+  `repro`.
+- **Do not include real secrets.** Use placeholders for any lab credentials in
+  `repro`.
+- **Author is optional.** Leave it blank or use the researcher's name if known;
+  never use a model name.
+
+## Validation and next step
+
+After editing, if you can run terminal commands, validate with:
+
+```bash
+cve-casefile new cve.toml
+```
+
+If you are inside the cve-casefile source tree instead:
+
+```bash
+cargo run -- new cve.toml
+```
+
+If the command fails, fix `cve.toml` and run it again. Once it succeeds, stop
+here. The generated folder contains `LLM-PROMPT.md`, which is the next step for
+writing the case file.
+
+If you cannot run commands, report what you filled in `cve.toml` and tell the
+user to run `cve-casefile new cve.toml` next.

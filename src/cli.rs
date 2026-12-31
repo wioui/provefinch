@@ -7,14 +7,15 @@ use clap::{Args, Parser, Subcommand};
 use crate::casefile;
 use crate::config::Config;
 use crate::error::Result;
+use crate::init;
 use crate::seo;
 
 #[derive(Debug, Parser)]
 #[command(
     name = "cve-casefile",
     version,
-    about = "Generate an evidence-backed CVE case file from a public advisory and fix commit",
-    long_about = "Generate an evidence-backed CVE case file from a public advisory and fix commit.\n\nThe tool collects the advisory, patch, changed files, and test hints, then renders a repo skeleton for a human researcher to finish and verify."
+    about = "Generate an evidence-backed CVE case file from a CVE ID, advisory, or fix commit",
+    long_about = "Generate an evidence-backed CVE case file from a CVE ID, advisory URL, or a prepared config.\n\nUse `init` to seed a config from a CVE/GHSA identifier and an LLM prompt that fills the research fields. Use `new` to fetch evidence, patches, source context, and generate the case tree."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -23,10 +24,30 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
+    /// Seed a cve.toml config from a CVE/GHSA ID or advisory URL for an LLM to complete.
+    Init(InitArgs),
     /// Create a case file directory from a TOML config.
     New(NewArgs),
     /// Print the GitHub repository quick wins for a config or generated case file.
     Github(GithubArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct InitArgs {
+    /// CVE ID, GHSA ID, or advisory URL containing one.
+    pub input: String,
+
+    /// Output directory (default: ./<id>).
+    #[arg(long)]
+    pub out: Option<PathBuf>,
+
+    /// Overwrite generated seed files if the output directory already exists.
+    #[arg(long)]
+    pub force: bool,
+
+    /// Skip the OSV lookup; generate the seed and prompt from the input only.
+    #[arg(long)]
+    pub offline: bool,
 }
 
 #[derive(Debug, Args)]
@@ -55,9 +76,41 @@ pub struct GithubArgs {
 
 pub fn run(cli: Cli) -> Result<()> {
     match cli.command {
+        Commands::Init(args) => run_init(&args),
         Commands::New(args) => run_new(&args),
         Commands::Github(args) => run_github(&args),
     }
+}
+
+fn run_init(args: &InitArgs) -> Result<()> {
+    let outcome = init::init(&args.input, args.out.as_deref(), args.force, args.offline)?;
+
+    println!("Initialized {}", outcome.dir.display());
+    println!();
+    println!("Files:");
+    println!("  cve.toml              # seed; complete every TODO");
+    println!("  LLM-CONFIG-PROMPT.md  # hand this to your harness/model");
+    if outcome.has_osv {
+        println!("  seed-osv.json         # OSV context (verify it)");
+    }
+    println!();
+    println!("Next:");
+    println!("  1. Open this folder in your own harness (Claude Code, OpenCode, Codex, ...).");
+    println!("  2. Tell it:");
+    println!(
+        "       Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic."
+    );
+    println!("  3. Review the filled cve.toml, then generate the case:");
+    println!(
+        "       cve-casefile new {}",
+        outcome.dir.join("cve.toml").display()
+    );
+    println!(
+        "  4. In the generated case folder, follow LLM-PROMPT.md, verify the PoC, then LLM-VERIFY-PROMPT.md."
+    );
+    println!();
+    println!("Note: `cve-casefile new` rejects the seed until the TODO fields are filled.");
+    Ok(())
 }
 
 fn load_config_from_path(path: &Path) -> Result<Config> {

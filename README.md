@@ -8,10 +8,10 @@
 case file — not just another README with a payload glued on.**
 
 `cve-casefile` is a Rust CLI for security researchers who publish CVE
-reproductions. Give it the advisory and the fix commit(s). It collects the
-primary evidence, renders a consistent repository skeleton, and emits a
-ready-to-use `LLM-PROMPT.md` so you can let your own harness and model finish
-the analysis.
+reproductions. Start from only a CVE ID or advisory URL, or bring a prepared
+config. It collects the primary evidence, renders a consistent repository
+skeleton, and emits ready-to-use prompts so you can let your own harness and
+model finish the research and analysis.
 
 > **The tool is deliberately model-agnostic and human-in-the-loop.** It does
 > not call an LLM, store API keys, or invent a root cause, exploitation path, or
@@ -28,6 +28,58 @@ advisories, commits, and sub-tests.
 `cve-casefile` puts that evidence in one place, links it back to its sources,
 and gives every case file the same structure. The result is faster to write,
 easier to audit, and more trustworthy to readers.
+
+## Start from only a CVE ID or advisory
+
+No config yet? Start with the identifier and let your own harness and model fill
+the research fields:
+
+```bash
+# CVE ID
+cve-casefile init CVE-2026-140097
+
+# GHSA ID
+cve-casefile init GHSA-p4f5-76q4-ffq7
+
+# Advisory URL containing either ID
+cve-casefile init https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
+```
+
+That creates:
+
+```text
+CVE-2026-140097/
+├── cve.toml              # seed; OSV fields prefilled, real research still TODO
+├── LLM-CONFIG-PROMPT.md  # prompt for your harness to research and fill cve.toml
+└── seed-osv.json         # optional OSV record, when available
+```
+
+1. Open the seed folder in your harness and say:
+
+   ```text
+   Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic.
+   ```
+
+   The model fills `product`, `repo`, `fix_commits`, `title`, `type`,
+   `description`, `affected`, `patched`, `requirements`, optional `repro`, and
+   the other config fields. It verifies prefilled values instead of trusting
+   them blindly.
+
+2. When `cve.toml` is complete, generate the case:
+
+   ```bash
+   cve-casefile new cve.toml
+   ```
+
+3. In the generated case folder, follow `LLM-PROMPT.md`; after lab verification,
+   use `LLM-VERIFY-PROMPT.md`.
+
+If OSV has no record for the identifier (some repository advisories are not
+mirrored there yet), `init` still works — the prompt tells the model to find
+the advisory with its own search.
+
+`init` accepts `--out`, `--force`, and `--offline`, and prints the exact next
+commands when it finishes.
 
 ## Quick start
 
@@ -73,6 +125,9 @@ let the model write the completed analysis directly into `README.md`.
 Useful options:
 
 ```bash
+# start from only a CVE/GHSA/URL (generates a seed config + research prompt)
+cve-casefile init CVE-2026-140097
+
 # choose the output directory
 cve-casefile new examples/CVE-2025-68613.toml --out ../my-writeup
 
@@ -99,6 +154,9 @@ Code, OpenCode, Codex, Cursor, a local model, or anything that can read files
 and write Markdown.
 
 ### 1. Generate the case file
+
+If you only have a CVE/GHSA identifier, run `cve-casefile init <id>` first and
+complete the seed `cve.toml` with `LLM-CONFIG-PROMPT.md` as shown above. Then:
 
 ```bash
 cve-casefile new examples/CVE-2025-68613.toml
@@ -284,6 +342,9 @@ Then enable **Settings → General → Template repository** on GitHub.
 
 ## How it works
 
+0. Optional: `init <CVE|GHSA|URL>` prefetches OSV data and writes a seed
+   `cve.toml` plus `LLM-CONFIG-PROMPT.md`; the user's harness completes the
+   research fields.
 1. Read the config and validate IDs, repository names, and commit SHAs.
 2. Fetch the OSV record (GitHub advisory preferred) and the fix commit `.patch` files.
 3. Parse commit metadata, file categories, and test names.

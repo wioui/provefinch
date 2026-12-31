@@ -8,7 +8,7 @@ GitHub search and repository pages actually use.
 **Description**
 
 ```text
-cve-casefile: Rust CLI that turns a public CVE advisory and fix commit into a short, evidence-backed case file with an animated demo, LLM drafting/verification prompts, patch/source evidence, and GitHub metadata.
+cve-casefile: Rust CLI that starts from a CVE ID or advisory URL, turns it into a short, evidence-backed case file with an animated demo, LLM drafting/verification prompts, patch/source evidence, and GitHub metadata.
 ```
 
 **Topics**

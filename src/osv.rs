@@ -47,7 +47,25 @@ pub fn fetch_osv(config: &Config) -> Result<Option<Value>> {
         candidates.push(config.id.clone());
     }
 
-    for identifier in candidates {
+    fetch_osv_by_ids(&candidates)
+}
+
+/// Fetch the first available OSV record for a list of identifiers.
+///
+/// This is also used by `cve-casefile init`, where the input may be a CVE ID,
+/// a GHSA ID, or an advisory URL rather than a complete config.
+pub fn fetch_osv_by_ids(identifiers: &[String]) -> Result<Option<Value>> {
+    let mut seen = Vec::new();
+    for identifier in identifiers {
+        if identifier.is_empty()
+            || seen
+                .iter()
+                .any(|existing: &String| existing.eq_ignore_ascii_case(identifier))
+        {
+            continue;
+        }
+        seen.push(identifier.clone());
+
         let url = format!("{OSV_BASE}/{identifier}");
         match http::get_text(&url) {
             Ok(body) => match serde_json::from_str::<Value>(&body) {
@@ -64,7 +82,10 @@ pub fn fetch_osv(config: &Config) -> Result<Option<Value>> {
     Ok(None)
 }
 
-/// Pull FIX commit SHAs out of an OSV record's references.
+/// Pull commit SHAs out of an OSV record's references.
+///
+/// GitHub advisories often label fix commits as `WEB` references rather than
+/// `FIX`; scanning every `/commit/<sha>` reference catches both styles.
 pub fn fix_commits_from_osv(osv: &Value) -> Vec<String> {
     let mut commits = Vec::new();
     let Some(references) = osv.get("references").and_then(Value::as_array) else {
@@ -72,13 +93,6 @@ pub fn fix_commits_from_osv(osv: &Value) -> Vec<String> {
     };
 
     for reference in references {
-        let is_fix = reference
-            .get("type")
-            .and_then(Value::as_str)
-            .is_some_and(|kind| kind.eq_ignore_ascii_case("FIX"));
-        if !is_fix {
-            continue;
-        }
         let Some(url) = reference.get("url").and_then(Value::as_str) else {
             continue;
         };
@@ -211,4 +225,29 @@ pub fn references(osv: Option<&Value>) -> Vec<Value> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn extracts_commit_references_regardless_of_type() {
+        let record = json!({
+            "references": [
+                {"type": "FIX", "url": "https://github.com/acme/app/commit/1111111111111111111111111111111111111111/"},
+                {"type": "WEB", "url": "https://github.com/acme/app/commit/2222222222222222222222222222222222222222"},
+                {"type": "WEB", "url": "https://github.com/acme/app/pull/12"},
+                {"type": "WEB", "url": "https://github.com/acme/app/commit/2222222222222222222222222222222222222222"}
+            ]
+        });
+        assert_eq!(
+            fix_commits_from_osv(&record),
+            vec![
+                "1111111111111111111111111111111111111111",
+                "2222222222222222222222222222222222222222"
+            ]
+        );
+    }
 }

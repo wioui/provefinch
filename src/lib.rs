@@ -5,6 +5,7 @@ pub mod cli;
 pub mod config;
 pub mod error;
 pub mod http;
+pub mod init;
 pub mod osv;
 pub mod patch;
 pub mod render;

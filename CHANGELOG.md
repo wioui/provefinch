@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `cve-casefile init <CVE|GHSA|advisory URL>`: seed a `cve.toml` from just an
+  identifier, prefetch OSV data (when available), and emit
+  `LLM-CONFIG-PROMPT.md` so the user's own harness/model can research and
+  complete `product`, `repo`, `fix_commits`, `title`, `type`, `description`,
+  version ranges, and requirements.
+- Clear post-`init` terminal reminders with the exact next commands.
+- OSV commit extraction now finds fix commits even when GitHub labels them
+  `WEB` instead of `FIX`.
 - `LLM-PROMPT.md` handoff: a provider-agnostic prompt that asks your own harness
   and model to write the completed analysis directly into `README.md`.
 - `LLM-VERIFY-PROMPT.md`: a second prompt for recording tested images, requests,

@@ -22,6 +22,38 @@ a small, explicit **LLM handoff** package:
     └── source/            # changed files + advisory-referenced source at the fix commit
 ```
 
+## 0. Start from only a CVE ID or advisory
+
+```bash
+cve-casefile init CVE-2026-140097
+# or: cve-casefile init GHSA-p4f5-76q4-ffq7
+# or: cve-casefile init https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
+```
+
+`init` creates a seed folder:
+
+```text
+CVE-2026-140097/
+├── cve.toml              # prefilled from OSV where possible; TODO fields remain
+├── LLM-CONFIG-PROMPT.md  # prompt for your harness to research and fill cve.toml
+└── seed-osv.json         # optional raw OSV record
+```
+
+Open that folder in your harness and say:
+
+```text
+Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic.
+```
+
+The model fills `product`, `repo`, `fix_commits`, `title`, `type`,
+`description`, `affected`, `patched`, `requirements`, optional `repro`, and
+related fields. It must verify prefilled OSV values rather than trusting them.
+Once `cve.toml` is valid, run `cve-casefile new cve.toml`.
+
+If OSV has no record, `init` still works without `--offline`; `seed-osv.json`
+is simply absent and the prompt tells the model to find the advisory with its
+own search.
+
 ## 1. Generate the case file
 
 ```bash
