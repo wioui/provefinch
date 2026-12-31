@@ -68,7 +68,7 @@ CVE-2026-140097/
 1. Open the seed folder in your harness and say:
 
    ```text
-   Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic.
+   Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml.
    ```
 
    The model fills `product`, `repo`, `fix_commits`, `title`, `type`,
@@ -215,7 +215,7 @@ supporting sections. The old long, table-heavy draft is gone.
 Open the generated folder in a coding harness and say:
 
 ```text
-Read LLM-PROMPT.md in full and follow it. Write the completed analysis directly into README.md. Do the magic.
+Read LLM-PROMPT.md in full and follow it. Write the completed analysis directly into README.md.
 ```
 
 If you are using a chat model instead, give it `LLM-PROMPT.md`, `README.md`, and

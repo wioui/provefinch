@@ -98,7 +98,7 @@ fn run_init(args: &InitArgs) -> Result<()> {
     println!("  1. Open this folder in your own harness (Claude Code, OpenCode, Codex, ...).");
     println!("  2. Tell it:");
     println!(
-        "       Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml. Do the magic."
+        "       Read LLM-CONFIG-PROMPT.md in full, research the missing fields, and complete cve.toml."
     );
     println!("  3. Review the filled cve.toml, then generate the case:");
     println!(

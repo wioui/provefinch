@@ -132,6 +132,20 @@ impl SourceFile {
     }
 }
 
+/// Paths from patches or advisories can carry Markdown delimiters or control
+/// characters; never copy them into prompts, indexes or terminal output.
+pub fn is_safe_display_path(path: &str) -> bool {
+    !path.contains('`') && !path.chars().any(char::is_control)
+}
+
+fn display_path_for_warning(path: &str) -> &str {
+    if is_safe_display_path(path) {
+        path
+    } else {
+        "<path with unusual characters>"
+    }
+}
+
 /// A path pulled from a patch must stay inside the generated evidence folder.
 pub fn is_safe_relative_path(path: &str) -> bool {
     !path.is_empty()
@@ -224,7 +238,10 @@ fn fetch_source_file(
         return;
     }
     if !is_safe_relative_path(path) {
-        eprintln!("warning: skipping unsafe source path '{path}'");
+        eprintln!(
+            "warning: skipping unsafe source path '{}'",
+            display_path_for_warning(path)
+        );
         return;
     }
 
@@ -249,13 +266,15 @@ fn fetch_source_file(
         }
         Ok(content) => {
             eprintln!(
-                "warning: source file {path} is too large ({} bytes); skipping",
+                "warning: source file {} is too large ({} bytes); skipping",
+                display_path_for_warning(path),
                 content.len()
             );
         }
         Err(error) => {
             eprintln!(
-                "warning: could not fetch source {path} at {}: {error}",
+                "warning: could not fetch source {} at {}: {error}",
+                display_path_for_warning(path),
                 commit.short_sha()
             );
         }

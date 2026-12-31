@@ -432,6 +432,18 @@ fn render_source_files_list(source_files: &[SourceFile]) -> String {
     }
     source_files
         .iter()
+        .filter(|source| {
+            if source::is_safe_display_path(&source.local_path)
+                && source::is_safe_display_path(&source.path)
+            {
+                true
+            } else {
+                eprintln!(
+                    "warning: dropping a source path that contains a backtick or control character from LLM-PROMPT.md"
+                );
+                false
+            }
+        })
         .map(|source| {
             format!(
                 "- `{}` (fix commit `{}`)",
@@ -544,6 +556,12 @@ fn build_evidence_readme(
             lines.push(format!("**{}**", category.label()));
             lines.push(String::new());
             for file in files {
+                if !source::is_safe_display_path(&file.path) {
+                    eprintln!(
+                        "warning: dropping a changed-file path that contains a backtick or control character from evidence/README.md"
+                    );
+                    continue;
+                }
                 lines.push(format!(
                     "- [`{}`]({}) (+{}/-{})",
                     file.path,
@@ -575,6 +593,14 @@ fn build_evidence_readme(
         lines.push("Source and test files at the fix commit: changed files plus paths referenced by the advisory. The raw patch shows the before/after lines.".to_string());
         lines.push(String::new());
         for source in source_files {
+            if !source::is_safe_display_path(&source.path)
+                || !source::is_safe_display_path(&source.local_path)
+            {
+                eprintln!(
+                    "warning: dropping a source path that contains a backtick or control character from evidence/README.md"
+                );
+                continue;
+            }
             lines.push(format!(
                 "- [`{}`]({}) — fix commit `{}`",
                 source.path,
@@ -793,4 +819,29 @@ fn write_output(
     }
     fs::write(evidence_dir.join("README.md"), evidence_readme)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn source_file(path: &str) -> SourceFile {
+        SourceFile {
+            commit_sha: "a".repeat(40),
+            short_sha: "aaaaaaa".to_string(),
+            path: path.to_string(),
+            content: String::new(),
+            local_path: format!("evidence/source/aaaaaaa/{path}"),
+            raw_url: String::new(),
+        }
+    }
+
+    #[test]
+    fn drops_paths_with_backticks_or_control_characters_from_rendered_lists() {
+        let sources = vec![source_file("src/ok.rs"), source_file("src/bad`name\n.rs")];
+        let rendered = render_source_files_list(&sources);
+        assert!(rendered.contains("src/ok.rs"));
+        assert!(!rendered.contains("bad"));
+        assert!(!rendered.contains("`name"));
+    }
 }
