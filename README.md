@@ -97,7 +97,7 @@ provefinch is not tied to a model. Its prompts were tested with 29 models in two
 
 ### Exploit verification (in lab)
 
-Tested in an OrbStack lab with a 30-second response check. ✅ Works means the model started using
+✅ Works means the model started using
 the lab (containers, VM, or PoC steps) within 30 seconds; it does not mean verification completed.
 
 | Provider | ✅ Works | ❌ Does not work |
