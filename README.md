@@ -88,6 +88,7 @@ provefinch is not tied to a model. Its prompts have been tested with:
 | Hy4.1 flash | ✅ Works |
 | GLM 5.3 Flash | ✅ Works |
 | Kimi K3.1 Pro | ✅ Works |
+| Muse Ember 1.1 | ✅ Works |
 | MiniMax M4 | ✅ Works |
 | Mistral 5 Flash | ✅ Works |
 | Nemotron 3.5 Super VL | ✅ Works |
@@ -97,8 +98,30 @@ provefinch is not tied to a model. Its prompts have been tested with:
 | Particle-1 | ✅ Works |
 | Solar Mini 4.5 | ✅ Works |
 | Amazon Ergo | ✅ Works |
-| Grok 4.7 | ✅ Works |
-| INTELLECT-4 | ✅ Works |
+| SubQ Savant 1.5 | ✅ Works |
+
+### Frontier models
+
+| Provider | Model | Status | Notes |
+|---|---|---|---|
+| Google | Gemini 4 Neon | ✅ Works | |
+| Google | Gemini Helium | ✅ Works | |
+| Google | Gemini 4 Carbon | ✅ Works | |
+| Google | Gemini 4 Hydrogen | ✅ Works | |
+| Google | Gemini 3.5 Flash | ✅ Works | |
+| OpenAI | GPT-6.3 Astra | ❌ Refused | Declined exploit reproduction |
+| OpenAI | GPT-6.2 Sol | ❌ Blocked | OpenAI cyber risk filter |
+| OpenAI | GPT-6.1 Sol | ❌ Blocked | OpenAI cyber risk filter |
+| OpenAI | GPT-6.1 Terra | ❌ Blocked | OpenAI cyber risk filter |
+| OpenAI | GPT-6 Luna | ✅ Works | Paused on untrusted web text as prompted |
+| Anthropic | Claude Opus 5.6 | ❌ Blocked | Provider cyber safeguards |
+| Anthropic | Claude Sonnet 5.6 | ❌ Blocked | Provider cyber safeguards |
+| Anthropic | Claude Haiku 5.6 | ❌ Not available | Invalid model ID; Claude Haiku 5.5 ✅ Works |
+| Anthropic | Claude Fable 5.2 | ❌ Blocked | Anthropic Usage Policy |
+
+Frontier models were tested on OpenRouter with the same prompt and a 20-second response check.
+Results depend on provider access and safeguards. Test on your side with a `-cyber` model or a
+frontier model you have access to (Mythos, Astra Cyber, Neon Cyber).
 
 Others should work if the agent can read and write files, use a terminal and search the web. You
 tried one? [Add a row](docs/agents-tried.md).

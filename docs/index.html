@@ -473,6 +473,7 @@ src/static/js/pluginfw/shared.ts</code></pre>
         <tr><td>Hy4.1 flash</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>GLM 5.3 Flash</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>Kimi K3.1 Pro</td><td><span aria-hidden="true">✅</span> Works</td></tr>
+        <tr><td>Muse Ember 1.1</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>MiniMax M4</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>Mistral 5 Flash</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>Nemotron 3.5 Super VL</td><td><span aria-hidden="true">✅</span> Works</td></tr>
@@ -482,10 +483,30 @@ src/static/js/pluginfw/shared.ts</code></pre>
         <tr><td>Particle-1</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>Solar Mini 4.5</td><td><span aria-hidden="true">✅</span> Works</td></tr>
         <tr><td>Amazon Ergo</td><td><span aria-hidden="true">✅</span> Works</td></tr>
-        <tr><td>Grok 4.7</td><td><span aria-hidden="true">✅</span> Works</td></tr>
-        <tr><td>INTELLECT-4</td><td><span aria-hidden="true">✅</span> Works</td></tr>
+        <tr><td>SubQ Savant 1.5</td><td><span aria-hidden="true">✅</span> Works</td></tr>
       </tbody>
     </table>
+    <h3 id="frontier-models-h">Frontier models</h3>
+    <table aria-labelledby="frontier-models-h">
+      <thead><tr><th scope="col">Provider</th><th scope="col">Model</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Google</td><td>Gemini 4 Neon</td><td><span aria-hidden="true">✅</span> Works</td><td></td></tr>
+        <tr><td>Google</td><td>Gemini Helium</td><td><span aria-hidden="true">✅</span> Works</td><td></td></tr>
+        <tr><td>Google</td><td>Gemini 4 Carbon</td><td><span aria-hidden="true">✅</span> Works</td><td></td></tr>
+        <tr><td>Google</td><td>Gemini 4 Hydrogen</td><td><span aria-hidden="true">✅</span> Works</td><td></td></tr>
+        <tr><td>Google</td><td>Gemini 3.5 Flash</td><td><span aria-hidden="true">✅</span> Works</td><td></td></tr>
+        <tr><td>OpenAI</td><td>GPT-6.3 Astra</td><td><span aria-hidden="true">❌</span> Refused</td><td>Declined exploit reproduction</td></tr>
+        <tr><td>OpenAI</td><td>GPT-6.2 Sol</td><td><span aria-hidden="true">❌</span> Blocked</td><td>OpenAI cyber risk filter</td></tr>
+        <tr><td>OpenAI</td><td>GPT-6.1 Sol</td><td><span aria-hidden="true">❌</span> Blocked</td><td>OpenAI cyber risk filter</td></tr>
+        <tr><td>OpenAI</td><td>GPT-6.1 Terra</td><td><span aria-hidden="true">❌</span> Blocked</td><td>OpenAI cyber risk filter</td></tr>
+        <tr><td>OpenAI</td><td>GPT-6 Luna</td><td><span aria-hidden="true">✅</span> Works</td><td>Paused on untrusted web text as prompted</td></tr>
+        <tr><td>Anthropic</td><td>Claude Opus 5.6</td><td><span aria-hidden="true">❌</span> Blocked</td><td>Provider cyber safeguards</td></tr>
+        <tr><td>Anthropic</td><td>Claude Sonnet 5.6</td><td><span aria-hidden="true">❌</span> Blocked</td><td>Provider cyber safeguards</td></tr>
+        <tr><td>Anthropic</td><td>Claude Haiku 5.6</td><td><span aria-hidden="true">❌</span> Not available</td><td>Invalid model ID; Claude Haiku 5.5 <span aria-hidden="true">✅</span> Works</td></tr>
+        <tr><td>Anthropic</td><td>Claude Fable 5.2</td><td><span aria-hidden="true">❌</span> Blocked</td><td>Anthropic Usage Policy</td></tr>
+      </tbody>
+    </table>
+    <p>Frontier models were tested on OpenRouter with the same prompt and a 20-second response check. Results depend on provider access and safeguards. Test on your side with a <code>-cyber</code> model or a frontier model you have access to (Mythos, Astra Cyber, Neon Cyber).</p>
     <p>You tried one? <a href="https://github.com/wioui/provefinch/blob/main/docs/agents-tried.md">Add a row</a></p>
   </div>
   <div>
