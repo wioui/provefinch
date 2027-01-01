@@ -377,10 +377,10 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
 }
 
 /* sections on paper */
-.folder, .people, .try, .states, .split, .faq { padding: 4.8rem 0 1rem; }
+.folder, .models, .people, .try, .states, .split, .faq { padding: 4.8rem 0 1rem; }
 #read-this-first { padding: 4rem 0 0; }
 @media (max-width: 44rem) {
-  .folder, .people, .try, .states, .split, .faq { padding-top: 3.4rem; }
+  .folder, .models, .people, .try, .states, .split, .faq { padding-top: 3.4rem; }
   #read-this-first { padding-top: 2.8rem; }
   .boardsec { padding: 3.2rem 0 2.8rem; }
   .flaw { padding: 2.8rem 0; }
@@ -411,6 +411,38 @@ mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) 0 6
   .files.js button { position: relative; padding-right: 3rem; }
   .files.js button::after { content: ""; position: absolute; right: .9rem; top: 50%; width: 16px; height: 16px; translate: 0 -50%; background: linear-gradient(var(--text), var(--text)) 50% 50% / 16px 3px no-repeat, linear-gradient(var(--text), var(--text)) 50% 50% / 3px 16px no-repeat; }
   .files.js [aria-expanded="true"]::after { background-size: 16px 3px, 3px 0; }
+}
+
+/* tested models: one table behind one button */
+.models details { margin-top: 1.6rem; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; box-shadow: 6px 6px 0 var(--shadow); }
+.models summary { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; padding: .9rem 1.1rem; background: var(--board); cursor: pointer; list-style: none; }
+.models summary::-webkit-details-marker { display: none; }
+.models summary:focus-visible { outline-offset: -4px; border-radius: 8px; }
+.models summary::after { content: ""; flex: none; width: 44px; height: 44px; border-radius: 6px; background: linear-gradient(#282c3e, #282c3e) 50% 50% / 18px 3px no-repeat, linear-gradient(#282c3e, #282c3e) 50% 50% / 3px 18px no-repeat var(--gold); transition: background-size .2s ease; }
+.models summary:hover::after { background-color: #ffdc8a; }
+.models summary:hover .m-t { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: .18em; }
+.models [open] > summary { border-bottom: 1px solid var(--edge); }
+.models [open] > summary::after { background-size: 18px 3px, 3px 0; }
+.m-t { display: block; font-size: 1.3rem; font-weight: 800; line-height: 1.25; }
+.m-d { display: block; line-height: 1.35; }
+.m-p { padding: 1.1rem 1.1rem .4rem; }
+.m-p p { max-width: 46rem; }
+.m-p table { max-width: none; }
+.m-p td p { margin: 0 0 .5rem; }
+.m-p td p:last-child { margin: 0; }
+.m-why { display: block; font-size: .95rem; line-height: 1.35; opacity: .85; }
+@media (min-width: 44.01rem) {
+  .m-p table { table-layout: fixed; }
+  .m-p thead th:first-child { width: 9rem; }
+}
+@media (max-width: 44rem) {
+  .m-p thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .m-p tbody, .m-p tr, .m-p tbody th, .m-p td { display: block; }
+  .m-p tr { padding: .9rem 0 .6rem; border-bottom: 1px solid var(--hair); }
+  .m-p tr:first-child { padding-top: 0; }
+  .m-p tbody th, .m-p td { border: 0; padding: 0 0 .6rem; }
+  .m-p tbody th { font-size: 1.15rem; }
+  .m-p td::before { content: attr(data-l); display: block; margin-bottom: .2rem; font-size: .95rem; font-weight: 700; }
 }
 
 /* who it is for */
@@ -472,9 +504,9 @@ img.ink { background: none; }
 .desk-m { margin: 1rem 0 0; font-weight: 700; text-align: center; min-height: 3.2em; }
 @media (min-width: 60rem) { .states { grid-template-columns: minmax(0, 1fr) 20rem; align-items: center; } }
 
-.split { display: grid; gap: 2rem 4rem; }
+.split { display: grid; gap: 0 3rem; }
 .split h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
-@media (min-width: 52rem) { .split { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 60rem) { .split { grid-template-columns: 16rem minmax(0, 46rem); } }
 
 /* questions */
 .qs { border-top: 1px solid var(--hair); }
@@ -487,8 +519,8 @@ img.ink { background: none; }
 .faq summary:hover { background: var(--board); }
 .faq details p { margin: 0; padding: 0 3rem 1.3rem .6rem; max-width: 46rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .faq details::details-content { height: 0; overflow: clip; transition: height .22s ease, content-visibility .22s ease allow-discrete; }
-  .faq details[open]::details-content { height: auto; }
+  .faq details::details-content, .models details::details-content { height: 0; overflow: clip; transition: height .22s ease, content-visibility .22s ease allow-discrete; }
+  .faq details[open]::details-content, .models details[open]::details-content { height: auto; }
 }
 @media (min-width: 60rem) { .faq { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 0 3rem; align-items: start; } .faq h2 { position: sticky; top: 6rem; } }
 
