@@ -13,6 +13,14 @@ Give provefinch a CVE that already has a public fix. It collects the advisory, t
 code around it and the tests that came with it, and puts them in one folder: a **case file**. Your
 own coding agent reads it and writes the analysis. You run the proof of concept in a lab.
 
+<p align="center">
+  <a href="https://wioui.github.io/provefinch/">
+    <img src="docs/assets/film.gif" width="880" alt="The five steps in one window: you run provefinch init in your terminal; your coding agent completes cve.toml and runs provefinch new; the advisory, the fix, the source code and the tests fill the case folder; your agent writes README.md, marked UNVERIFIED, with each section linked to its evidence; you test it on a vulnerable and on a fixed version in your lab.">
+  </a>
+  <br>
+  <sub>CVE · Prompt · Evidence · Draft · Proof. <a href="https://wioui.github.io/provefinch/">Play it on the landing page</a>, where you can pause it and go step by step.</sub>
+</p>
+
 > [!WARNING]
 > **Public, already fixed vulnerabilities only. Lab use only.** Test only systems that you own or
 > have written permission to test. A proof of concept that fails does not mean that you are safe.

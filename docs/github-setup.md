@@ -52,4 +52,6 @@ Every push to `main` then updates the page. Everything in `docs/` is public.
 - Animation: edit `tools/site/hero_gen.py`, then run
   `python3 tools/site/build_hero.py`. Do not edit between the `<!--HERO-->`
   markers in `docs/index.html`. The timing is in `docs/hero.js`.
+- README animation: `docs/assets/film.gif` is recorded from that animation. After a
+  change to it, run `python3 tools/site/record_film.py` (needs Chrome and Pillow).
 - Social image: `docs/og.png`, made from `tools/site/og.html`.

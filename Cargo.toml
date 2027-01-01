@@ -7,6 +7,7 @@ description = "Generate an evidence-backed CVE case file from a CVE ID, advisory
 license = "MIT"
 repository = "https://github.com/wioui/provefinch"
 readme = "README.md"
+exclude = ["docs/assets/film.gif"]
 keywords = ["cve", "security", "poc", "vulnerability", "casefile"]
 categories = ["command-line-utilities", "security"]
 

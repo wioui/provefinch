@@ -29,7 +29,8 @@ cargo test --all-targets --all-features --locked
   template, not the generated string in code.
 - `docs/` is also the public landing page (GitHub Pages). Its animation is
   generated: edit `tools/site/hero_gen.py`, then run
-  `python3 tools/site/build_hero.py`.
+  `python3 tools/site/build_hero.py`. The README shows it as
+  `docs/assets/film.gif`: record it again with `python3 tools/site/record_film.py`.
 - Generated README and prompt wording must follow `theme.md`: status
   `Status: unverified · draft written with an agent`; closing lines start with
   `Seeded`, `Filed`, `Printed` or `Checked`; warnings start with `warning:`;
