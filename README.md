@@ -85,6 +85,20 @@ provefinch is not tied to a model. Its prompts have been tested with:
 | Model | Status |
 |---|---|
 | DeepSeek V4.1 Flash 1214 | ✅ Works |
+| Hy4.1 flash | ✅ Works |
+| GLM 5.3 Flash | ✅ Works |
+| Kimi K3.1 Pro | ✅ Works |
+| MiniMax M4 | ✅ Works |
+| Mistral 5 Flash | ✅ Works |
+| Nemotron 3.5 Super VL | ✅ Works |
+| Qwen4 35B A3B | ✅ Works |
+| MiMo-V2.6-Flash | ✅ Works |
+| Inkling 2 Small | ✅ Works |
+| Particle-1 | ✅ Works |
+| Solar Mini 4.5 | ✅ Works |
+| Amazon Ergo | ✅ Works |
+| Grok 4.7 | ✅ Works |
+| INTELLECT-4 | ✅ Works |
 
 Others should work if the agent can read and write files, use a terminal and search the web. You
 tried one? [Add a row](docs/agents-tried.md).
@@ -216,7 +230,7 @@ matter: it sends what it reads to its own model.
 - GitHub limits how often it answers. When a file is missing, provefinch says so and exits with `1`.
 - The prompts tell your agent to distrust the evidence. No prompt stops every trap in every model:
   the lab rules are the real protection.
-- One model has been tested so far: see [the table](#tested-models).
+- Several models have been tested: see [the table](#tested-models).
 
 **Use something else** to scan your projects
 ([OSV-Scanner](https://github.com/google/osv-scanner)), or to find a ready-made vulnerable lab
