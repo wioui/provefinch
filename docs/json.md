@@ -11,7 +11,7 @@ fields must be ignored by readers.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `provefinch` | string | Tool version, for example `"0.1.0"`. Present in every JSON object. |
+| `provefinch` | string | Tool version, for example `"0.1.1"`. Present in every JSON object. |
 | `schema` | integer | JSON schema version. Always `1` in this release. |
 | `kind` | string | Present on success: `"init"`, `"check"`, `"new"` or `"github"`. |
 | `error` | object | Present instead of `kind` when the command fails. See [Errors](#errors). |
@@ -28,7 +28,7 @@ fields must be ignored by readers.
 
 ```json
 {
-  "provefinch": "0.1.0",
+  "provefinch": "0.1.1",
   "schema": 1,
   "kind": "init",
   "dir": "/home/user/CVE-2026-114516",
@@ -51,7 +51,7 @@ fields must be ignored by readers.
 
 ```json
 {
-  "provefinch": "0.1.0",
+  "provefinch": "0.1.1",
   "schema": 1,
   "kind": "check",
   "path": "cve.toml",
@@ -77,7 +77,7 @@ invalid config exits `2` with an error object whose code is `invalid_config`.
 
 ```json
 {
-  "provefinch": "0.1.0",
+  "provefinch": "0.1.1",
   "schema": 1,
   "kind": "new",
   "dir": "/home/user/example-CVE-2025-0001-exploit-provefinch",
@@ -113,7 +113,7 @@ invalid config exits `2` with an error object whose code is `invalid_config`.
 
 ```json
 {
-  "provefinch": "0.1.0",
+  "provefinch": "0.1.1",
   "schema": 1,
   "kind": "github",
   "repo_name": "n8n-CVE-2025-68613-exploit-provefinch",
@@ -139,7 +139,7 @@ object and no `kind`:
 
 ```json
 {
-  "provefinch": "0.1.0",
+  "provefinch": "0.1.1",
   "schema": 1,
   "error": {
     "code": "invalid_config",

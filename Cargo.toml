@@ -1,6 +1,6 @@
 [package]
 name = "provefinch"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Generate an evidence-backed CVE case file from a CVE ID, advisory, or config, with LLM drafting and verification prompts."

@@ -8,7 +8,7 @@
 # release, and puts it in ~/.local/bin, or in the folder $PROVEFINCH_BIN.
 #
 #   PROVEFINCH_BIN=/usr/local/bin   where to put it
-#   PROVEFINCH_VERSION=0.1.0        a release other than the latest
+#   PROVEFINCH_VERSION=0.1.1        a release other than the latest
 #
 # Test only: PROVEFINCH_BASE=file:///path/to/dist reads the release files from a local folder
 # instead of GitHub. It is for testing the archive layout and SHA-256 check without a release.
@@ -104,7 +104,7 @@ main() {
   else
     version=${version#v}
     case "$version" in
-      *[!0-9.]* | "" | .* | *. | *..*) fail "PROVEFINCH_VERSION must look like 0.1.0" ;;
+      *[!0-9.]* | "" | .* | *. | *..*) fail "PROVEFINCH_VERSION must look like 0.1.1" ;;
     esac
     base="https://github.com/$REPO/releases/download/v$version"
   fi

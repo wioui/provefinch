@@ -1,6 +1,6 @@
 """Generate the provefinch hero: the animated window (five steps) and the five still windows.
 
-Every terminal line is the real output of provefinch 0.1.0:
+Every terminal line is the real output of provefinch 0.1.1:
   provefinch init CVE-2026-114516  ->  "Seeded CVE-2026-114516 · 9 fields to fill · next: ..."
   provefinch new cve.toml --out ../case-output/CVE-2026-114516  ->  "Filed CVE-2026-114516 · 21 files · status: unverified · next: ..."
 The prompt is the start of the one in "Start with your CVE"; it asks for --out ../case-output/<CVE-NAME>.

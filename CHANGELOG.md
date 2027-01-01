@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2027-01-01
+
+### Fixed
+
+- The one-session agent prompt now creates the case in
+  `../case-output/<CVE-NAME>/`, with `<CVE-NAME>` the CVE or GHSA ID from
+  `cve.toml`, instead of writing directly into `../case-output/`.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

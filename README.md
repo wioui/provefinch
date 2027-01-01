@@ -217,7 +217,7 @@ Copy the [skill](skills/provefinch/SKILL.md), or read [the format](docs/json.md)
 - The CVE or GHSA number, to `api.osv.dev`.
 - The name of the public repository, its fix commits and its files, to `github.com` and
   `raw.githubusercontent.com`.
-- With each request, the name and version of the program: `provefinch/0.1.0`.
+- With each request, the name and version of the program: `provefinch/0.1.1`.
 
 No key, no telemetry, no call to a model. `--offline` uses no network at all. Your agent is another
 matter: it sends what it reads to its own model.
