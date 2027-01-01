@@ -2,8 +2,8 @@
 
 Every terminal line is the real output of provefinch 0.1.0:
   provefinch init CVE-2026-114516  ->  "Seeded CVE-2026-114516 · 9 fields to fill · next: ..."
-  provefinch new cve.toml --out ../case-output  ->  "Filed case-output · 21 files · status: unverified · next: ..."
-The prompt is the start of the one in "Start with your CVE"; it asks for --out ../case-output.
+  provefinch new cve.toml --out ../case-output/CVE-2026-114516  ->  "Filed CVE-2026-114516 · 21 files · status: unverified · next: ..."
+The prompt is the start of the one in "Start with your CVE"; it asks for --out ../case-output/<CVE-NAME>.
 The cve.toml values are those of the shipped example examples/etherpad-CVE-2026-114516.toml.
 The README headings are those of the generated README.md; the test names come from the fix commit 9c8d16d.
 build_hero.py writes the result into docs/index.html.
@@ -20,10 +20,11 @@ STEPS = [  # rail word, title
 
 INIT_CMD = "provefinch init CVE-2026-114516"
 INIT_OUT = "Seeded CVE-2026-114516 · 9 fields to fill · next: give LLM-CONFIG-PROMPT.md to your agent"
-PROMPT = ("Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then run "
-          "`provefinch new cve.toml --out ../case-output`, open that folder, …")
-NEW_CMD = "provefinch new cve.toml --out ../case-output"
-NEW_OUT_A = "Filed case-output · 21 files · "
+PROMPT = ("Read LLM-CONFIG-PROMPT.md in full and complete cve.toml. Then create "
+          "`../case-output/CVE-2026-114516/` by running `provefinch new cve.toml "
+          "--out ../case-output/CVE-2026-114516`, open that folder, …")
+NEW_CMD = "provefinch new cve.toml --out ../case-output/CVE-2026-114516"
+NEW_OUT_A = "Filed CVE-2026-114516 · 21 files · "
 NEW_OUT_B = "status: unverified"
 NEW_OUT_C = " · next: read evidence/README.md and LLM-PROMPT.md"
 
@@ -35,7 +36,7 @@ EVIDENCE = [("advisory", "GHSA-mc8w-wjhw-45x5"), ("fix", "9c8d16d"), ("source co
             ("tests added with the fix", "")]
 TESTS = ["does not disclose /etc/passwd through the ep_etherpad-lite static route",
          "does not disclose settings via /proc/self/cwd"]
-CASE = "case-output/"
+CASE = "case-output/CVE-2026-114516/"
 README_TITLE = "Etherpad — CVE-2026-114516: Pre-auth arbitrary file read via /static/* path traversal"
 BLOCKS = [("Summary", 0), ("Affected Versions", 0), ("Root Cause", 1), ("Proof of Concept", 3)]  # heading, evidence index
 LABS = [("Etherpad 3.3.2", "vulnerable", "Does it work here?"), ("Etherpad 3.3.3", "fixed", "Does it stop here?")]
