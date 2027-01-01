@@ -88,13 +88,15 @@
     });
   }
 
-  // A link to a question opens it.
-  function openQuestion() {
-    var q = /^#q-[a-z]+$/.test(location.hash) && document.querySelector(location.hash);
+  // A link to a question, or to the tested models, opens it.
+  function openLinked() {
+    var hash = location.hash, models = document.getElementById("models-all");
+    if (hash === "#models" && models) { models.open = true; return; }
+    var q = /^#q-[a-z]+$/.test(hash) && document.querySelector(hash);
     if (q) { q.open = true; q.scrollIntoView(); }
   }
-  window.addEventListener("hashchange", openQuestion);
-  openQuestion();
+  window.addEventListener("hashchange", openLinked);
+  openLinked();
 
   // The field accepts only CVE-YYYY-NNNN (4 to 19 digits) and GHSA-xxxx-xxxx-xxxx.
   var form = document.getElementById("cve-form");
