@@ -252,8 +252,15 @@ The folder is ready to become a repository. The default name is
 `<product>-<CVE>-exploit-provefinch`; `repo_name` in `cve.toml` changes it. Complete `CHECKLIST.md`
 first, and credit the people who found and fixed the flaw. [How to publish](docs/publishing.md).
 
-Source files of the project stay under **its** licence. Keep its notice, or use
-`--no-source-snapshot` to have links in place of copies.
+Never make the private `cve-cases` repository public: copy one case outside it, keep only
+`README.md`, `THIRD-PARTY-NOTICES.md`, `cve.json`, `cve.toml`, `assets/` and `evidence/`, and
+remove the working files before publishing. The README footer is only
+`*Generated with [provefinch](https://github.com/wioui/provefinch).*`; keep `pending human review`
+in the status until a person reviews the lab run, and regenerate the demo from the observed output.
+
+Source files of the project stay under **its** licence. Keep its notice in a root
+`THIRD-PARTY-NOTICES.md` (and keep the evidence folders so README links stay valid), or generate the
+case with `--no-source-snapshot` to have links in place of copies.
 
 ## More
 

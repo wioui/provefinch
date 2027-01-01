@@ -93,8 +93,8 @@ All the fields: [docs/json.md](https://github.com/wioui/provefinch/blob/main/doc
 
 ## Rules
 
-- Run only `provefinch init`, `check`, `new` and `github`. Never `git push` or `gh`: publishing is
-  for the user.
+- Run only `provefinch init`, `check`, `new` and `github`. Never `git push` or `gh` unless
+  the user explicitly asks you to publish; publishing is for the user.
 - Do not run the proof of concept or a lab command on your own. If the user has read the commands
   and asks you to run them, follow the lab rules in
   [the workflow](https://github.com/wioui/provefinch/blob/main/docs/LLM-HANDOFF.md): a disposable
@@ -109,8 +109,25 @@ All the fields: [docs/json.md](https://github.com/wioui/provefinch/blob/main/doc
 - Keep the proof of concept minimal and harmless: a planted dummy file or a command such as `id`.
   No persistence, no real data, nothing that destroys.
 - Credit the people who found and fixed the flaw.
-- Source files in `evidence/` keep the licence of their project. Before the user publishes, propose
-  `--no-source-snapshot`, which links to the code instead of copying it.
+- Source files in `evidence/` keep the licence of their project. Keep
+  `evidence/source/` and `evidence/commits/` in the public copy (deleting them
+  breaks README links) and add `THIRD-PARTY-NOTICES.md` at the repository root
+  with the exact upstream licence text and source URLs. Use `--no-source-snapshot`
+  only if you decide before generation to link to the code instead of copying it.
+- Prepare public releases outside the private `cve-cases` repository, for example
+  under `../public-cases/<product>-<CVE>-exploit-provefinch`; never make
+  `cve-cases` public. Public copy keeps only `README.md`,
+  `THIRD-PARTY-NOTICES.md`, `cve.json`, `cve.toml`, `assets/` and `evidence/`.
+  Remove `CHECKLIST.md`, `GITHUB.md`, `LLM-PROMPT.md`, `LLM-VERIFY-PROMPT.md` and
+  `SECURITY.md` and remove README links to them.
+- Make the README footer only `*Generated with [provefinch](https://github.com/wioui/provefinch).*`
+  and keep `pending human review` in the status and Verification until a person
+  reviews the lab run. Regenerate `assets/demo.svg` from the observed result and
+  remove pre-verification "expected"/mismatch notes before publishing.
+- Use the user's git identity for public commits, with no Claude/AI attribution.
+  Pass `OWNER/REPO` to `gh repo edit`. If working files were already pushed,
+  amend the commit and force-push; note that GitHub may still serve the old SHA
+  until the repository is recreated or support purges it.
 
 ## Not installed
 

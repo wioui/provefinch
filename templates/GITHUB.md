@@ -35,9 +35,9 @@ git commit -m "Add {{CVE_ID}} case file"
 
 ## Status
 
-- [ ] Repository description and topics are set.
-- [ ] Homepage/website points to your write-up.
-- [ ] Social preview is uploaded.
-- [ ] The status line in `README.md` is updated from unverified after a lab run.
+- [ ] Repository description matches the verified behavior and topics are set.
+- [ ] Homepage/website is set only if the user supplied a write-up URL.
+- [ ] Social preview is uploaded if prepared.
+- [ ] `pending human review` remains in the README status until a person reviews the lab run.
 
 *Generated with provefinch {{VERSION}}.*

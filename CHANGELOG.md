@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] - 2027-01-01
+
+### Changed
+
+- Publishing rules in `docs/publishing.md`, `skills/provefinch/SKILL.md` and
+  the case templates: keep agent-run lab results as pending human review,
+  regenerate the demo from observed output, keep `evidence/` with a root
+  `THIRD-PARTY-NOTICES.md`, publish only the public case files (remove working
+  prompts, checklist, metadata and `SECURITY.md`), and use a README footer that
+  only links to provefinch.
+
 ## [0.1.2] - 2027-01-01
 
 ### Added

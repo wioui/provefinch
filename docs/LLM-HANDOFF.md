@@ -145,6 +145,14 @@ That prompt updates only `README.md`: it records the tested images, request,
 status, and date, adjusts the reproduced/verified status, and keeps unverified claims
 clearly marked. It never turns an untested step into a verified one.
 
+Before publishing, regenerate `assets/demo.svg` (or `.gif`) from the observed
+result and remove pre-verification "expected" or mismatch notes. Keep
+`pending human review` in the status and Verification until a person reviews the
+run. Follow [Publishing a case file](publishing.md) for the public copy layout:
+keep `evidence/` plus `THIRD-PARTY-NOTICES.md`, remove working files such as
+`CHECKLIST.md` and the LLM prompts, and leave only the provefinch link in the
+README footer.
+
 ## Lab rules
 
 Follow these whenever a proof of concept runs, whether you run it or an agent you have cleared does.
