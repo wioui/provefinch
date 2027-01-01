@@ -18,7 +18,6 @@ own coding agent reads it and writes the analysis. You run the proof of concept 
     <img src="docs/assets/film.gif" width="880" alt="The five steps in one window: you run provefinch init in your terminal; your coding agent completes cve.toml and runs provefinch new; the advisory, the fix, the source code and the tests fill the case folder; your agent writes README.md, marked UNVERIFIED, with each section linked to its evidence; you test it on a vulnerable and on a fixed version in your lab.">
   </a>
   <br>
-  <sub>CVE · Prompt · Evidence · Draft · Proof. <a href="https://wioui.github.io/provefinch/">Play it on the landing page</a>, where you can pause it and go step by step.</sub>
 </p>
 
 > [!WARNING]
