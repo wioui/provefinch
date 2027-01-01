@@ -12,6 +12,7 @@ pub mod render;
 pub mod report;
 pub mod seo;
 pub mod source;
+pub mod upgrade;
 pub mod util;
 
 pub use error::{Error, Result};

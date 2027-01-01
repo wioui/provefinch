@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2027-01-01
+
+### Added
+
+- `provefinch upgrade`: look up the latest GitHub release, verify its SHA-256,
+  and install its binary over the running executable on Linux and macOS.
+  Supports `--json` with `kind: "upgrade"`.
+
 ## [0.1.1] - 2027-01-01
 
 ### Fixed

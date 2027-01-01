@@ -49,6 +49,9 @@ pub enum Error {
 
     #[error("network error: {0}")]
     Network(String),
+
+    #[error("upgrade failed: {0}")]
+    Upgrade(String),
 }
 
 impl Error {
@@ -62,6 +65,7 @@ impl Error {
                 "output_exists"
             }
             Error::Http(_) | Error::RateLimited(_) | Error::Network(_) => "network",
+            Error::Upgrade(_) => "upgrade",
             _ => "error",
         }
     }
@@ -81,6 +85,9 @@ impl Error {
             }
             Error::Http(_) | Error::RateLimited(_) | Error::Network(_) => {
                 "Try once more, then tell the user."
+            }
+            Error::Upgrade(_) => {
+                "Retry `provefinch upgrade`, or reinstall with the install script from the README."
             }
             _ => "Stop, and give the user this message.",
         }

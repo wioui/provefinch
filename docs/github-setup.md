@@ -40,7 +40,7 @@ https://wioui.github.io/provefinch/
 - Allow only the actions CI uses (Settings → Actions → General), each with `@*`:
   `actions/checkout@*`, `dtolnay/rust-toolchain@*`, `Swatinem/rust-cache@*`.
   Without `@*`, CI fails at startup. Workflows still pin each one to a commit.
-- Release `v0.1.1` so the Releases page and tags become crawlable entry points.
+- Release `v0.1.2` so the Releases page and tags become crawlable entry points.
 
 ## Landing page
 

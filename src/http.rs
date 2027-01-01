@@ -27,14 +27,6 @@ fn retry_after_seconds(value: Option<&str>) -> u64 {
         .min(MAX_RETRY_AFTER_SECS)
 }
 
-fn finish(response: &mut ureq::http::Response<ureq::Body>) -> Result<String> {
-    let status = response.status().as_u16();
-    if !(200..300).contains(&status) {
-        return Err(Error::Http(ureq::Error::StatusCode(status)));
-    }
-    Ok(response.body_mut().read_to_string()?)
-}
-
 fn call(agent: &Agent, url: &str) -> Result<ureq::http::Response<ureq::Body>> {
     Ok(agent
         .get(url)
@@ -43,11 +35,7 @@ fn call(agent: &Agent, url: &str) -> Result<ureq::http::Response<ureq::Body>> {
         .call()?)
 }
 
-/// Fetch a URL as UTF-8 text.
-///
-/// On HTTP 429, waits for `Retry-After` (capped at 30 seconds) and retries
-/// once. A second 429 returns a rate-limit error naming the URL.
-pub fn get_text(url: &str) -> Result<String> {
+fn request(url: &str) -> Result<ureq::http::Response<ureq::Body>> {
     let agent = agent();
     let mut response = call(&agent, url)?;
     if response.status().as_u16() == 429 {
@@ -63,7 +51,29 @@ pub fn get_text(url: &str) -> Result<String> {
             return Err(Error::RateLimited(url.to_string()));
         }
     }
-    finish(&mut response)
+    let status = response.status().as_u16();
+    if !(200..300).contains(&status) {
+        return Err(Error::Http(ureq::Error::StatusCode(status)));
+    }
+    Ok(response)
+}
+
+/// Fetch a URL as UTF-8 text.
+///
+/// On HTTP 429, waits for `Retry-After` (capped at 30 seconds) and retries
+/// once. A second 429 returns a rate-limit error naming the URL.
+pub fn get_text(url: &str) -> Result<String> {
+    let mut response = request(url)?;
+    Ok(response.body_mut().read_to_string()?)
+}
+
+/// Fetch a URL as raw bytes.
+///
+/// On HTTP 429, waits for `Retry-After` (capped at 30 seconds) and retries
+/// once. A second 429 returns a rate-limit error naming the URL.
+pub fn get_bytes(url: &str) -> Result<Vec<u8>> {
+    let mut response = request(url)?;
+    Ok(response.body_mut().read_to_vec()?)
 }
 
 #[cfg(test)]

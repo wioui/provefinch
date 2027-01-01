@@ -27,7 +27,8 @@ curl -fsSL https://raw.githubusercontent.com/wioui/provefinch/main/install.sh | 
 ```
 
 For Linux and macOS. On Windows, use WSL. The script checks the SHA-256 of the program and puts it
-in `~/.local/bin`. [Read the script](install.sh)
+in `~/.local/bin`. [Read the script](install.sh) Later, `provefinch upgrade` installs the latest
+GitHub release over the current binary.
 
 ### 2. Open the case
 
@@ -59,6 +60,8 @@ in `LLM-VERIFY-PROMPT.md`, and ask your agent to put it in the case file.
 - Every draft starts **unverified**. provefinch never writes "verified". "Verified" is what the
   author says.
 - provefinch is only on GitHub: a package with this name elsewhere is not this program.
+- `provefinch upgrade` checks GitHub for the latest release, verifies its SHA-256 and replaces the
+  running binary.
 - With Rust: `cargo install --git https://github.com/wioui/provefinch --locked`
 - Step by step, or with a chat instead of an agent: [the workflow](docs/LLM-HANDOFF.md).
 
@@ -240,7 +243,7 @@ Copy the [skill](skills/provefinch/SKILL.md), or read [the format](docs/json.md)
 - The CVE or GHSA number, to `api.osv.dev`.
 - The name of the public repository, its fix commits and its files, to `github.com` and
   `raw.githubusercontent.com`.
-- With each request, the name and version of the program: `provefinch/0.1.1`.
+- With each request, the name and version of the program: `provefinch/0.1.2`.
 
 No key, no telemetry, no call to a model. `--offline` uses no network at all. Your agent is another
 matter: it sends what it reads to its own model.

@@ -10,13 +10,14 @@ use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::init;
 use crate::seo;
+use crate::upgrade;
 
 #[derive(Debug, Parser)]
 #[command(
     name = "provefinch",
     version,
     about = "Generate an evidence-backed CVE case file from a CVE ID, advisory, or fix commit",
-    long_about = "Generate an evidence-backed CVE case file from a CVE ID, advisory URL, or a prepared config.\n\nUse `init` to seed a config from a CVE/GHSA identifier and an LLM prompt that fills the research fields. Use `check` to validate a config without the network. Use `new` to fetch evidence, patches, source context, and generate the case tree."
+    long_about = "Generate an evidence-backed CVE case file from a CVE ID, advisory URL, or a prepared config.\n\nUse `init` to seed a config from a CVE/GHSA identifier and an LLM prompt that fills the research fields. Use `check` to validate a config without the network. Use `new` to fetch evidence, patches, source context, and generate the case tree. Use `upgrade` to install the latest GitHub release."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -33,6 +34,8 @@ pub enum Commands {
     New(NewArgs),
     /// Print the GitHub repository quick wins for a config or generated case file.
     Github(GithubArgs),
+    /// Check the latest GitHub release and install it over the running binary.
+    Upgrade(UpgradeArgs),
 }
 
 #[derive(Debug, Args)]
@@ -103,6 +106,13 @@ pub struct GithubArgs {
     pub json: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct UpgradeArgs {
+    /// Print one JSON object on stdout; human text and warnings go to stderr.
+    #[arg(long)]
+    pub json: bool,
+}
+
 impl Cli {
     /// Whether the selected subcommand asked for JSON output.
     pub fn json(&self) -> bool {
@@ -111,6 +121,7 @@ impl Cli {
             Commands::Check(args) => args.json,
             Commands::New(args) => args.json,
             Commands::Github(args) => args.json,
+            Commands::Upgrade(args) => args.json,
         }
     }
 }
@@ -159,6 +170,7 @@ pub fn run(cli: Cli) -> Result<CommandOutput> {
         Commands::Check(args) => run_check(&args),
         Commands::New(args) => run_new(&args),
         Commands::Github(args) => run_github(&args),
+        Commands::Upgrade(args) => run_upgrade(&args),
     }
 }
 
@@ -328,6 +340,44 @@ fn run_github(args: &GithubArgs) -> Result<CommandOutput> {
         "topics": topics,
         "homepage": homepage,
         "commands": commands,
+    });
+    Ok(CommandOutput {
+        exit_code: 0,
+        json,
+        human,
+    })
+}
+
+fn run_upgrade(_args: &UpgradeArgs) -> Result<CommandOutput> {
+    let outcome = upgrade::upgrade()?;
+    let path = outcome.path.display().to_string();
+    let human = if outcome.updated {
+        vec![
+            format!("Downloaded and verified provefinch {}", outcome.latest),
+            format!(
+                "Upgraded provefinch {} to {} in {path}",
+                outcome.current, outcome.latest
+            ),
+        ]
+    } else if outcome.current == outcome.latest {
+        vec![format!(
+            "Already on the latest release: provefinch {} in {path}",
+            outcome.current
+        )]
+    } else {
+        vec![format!(
+            "Already ahead of the latest release: provefinch {} (latest {}) in {path}",
+            outcome.current, outcome.latest
+        )]
+    };
+    let json = json!({
+        "provefinch": casefile::VERSION,
+        "schema": 1,
+        "kind": "upgrade",
+        "current": outcome.current,
+        "latest": outcome.latest,
+        "updated": outcome.updated,
+        "path": path,
     });
     Ok(CommandOutput {
         exit_code: 0,

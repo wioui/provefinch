@@ -13,7 +13,7 @@ cargo test --all-targets --all-features --locked
 ```
 
 - `cargo test --test cli` runs the CLI integration tests in `tests/cli.rs`.
-- `cargo run -- --help` lists the commands: `init`, `check`, `new`, `github`.
+- `cargo run -- --help` lists the commands: `init`, `check`, `new`, `github`, `upgrade`.
 - Do not add a dependency without a clear reason; keep the crate small.
 - `unsafe` is forbidden. Clippy must stay clean with `-D warnings`.
 
@@ -23,7 +23,8 @@ cargo test --all-targets --all-features --locked
 - Match the existing module layout in `src/`: `cli.rs` for arguments and JSON
   output, `casefile.rs` for generation, `init.rs` for `init`, `config.rs` for
   parsing and validation, `osv.rs` and `source.rs` for fetched evidence,
-  `http.rs` for network calls, `report.rs` for warnings and missing evidence.
+  `http.rs` for network calls, `report.rs` for warnings and missing evidence,
+  `upgrade.rs` for installing the latest GitHub release.
 - Templates live in `templates/` and are embedded at compile time. Change the
   template, not the generated string in code.
 - `docs/` is also the public landing page (GitHub Pages). Its animation is

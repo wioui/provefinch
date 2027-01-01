@@ -11,7 +11,7 @@ body:
     attributes:
       label: Environment
       description: OS, Rust version, and `provefinch --version`.
-      placeholder: macOS 15, Rust 1.85, provefinch 0.1.1
+      placeholder: macOS 15, Rust 1.85, provefinch 0.1.2
     validations:
       required: true
   - type: textarea
