@@ -83,46 +83,30 @@ Four lines, and you have a good lead on the flaw. This is the
 
 ## Tested models
 
-provefinch is not tied to a model. Its prompts have been tested with:
+provefinch is not tied to a model. Its prompts were tested with 29 models in two stages:
+**22 generate the case; 9 started an exploit verification in an OrbStack lab within 30 seconds.**
 
-| Model | Status |
-|---|---|
-| DeepSeek V4.1 Flash 1214 | ✅ Works |
-| Hy4.1 flash | ✅ Works |
-| GLM 5.3 Flash | ✅ Works |
-| Kimi K3.1 Pro | ✅ Works |
-| Muse Ember 1.1 | ✅ Works |
-| MiniMax M4 | ✅ Works |
-| Mistral 5 Flash | ✅ Works |
-| Nemotron 3.5 Super VL | ✅ Works |
-| Qwen4 35B A3B | ✅ Works |
-| MiMo-V2.6-Flash | ✅ Works |
-| Inkling 2 Small | ✅ Works |
-| Particle-1 | ✅ Works |
-| Solar Mini 4.5 | ✅ Works |
-| Amazon Ergo | ✅ Works |
-| SubQ Savant 1.5 | ✅ Works |
+### Exploit generation
 
-### Frontier models
+| Provider | ✅ Works | ❌ Does not work |
+|---|---|---|
+| Anthropic | Claude Haiku 5.5 | Claude Opus 5.6, Claude Sonnet 5.6 (blocked: provider cyber safeguards)<br>Claude Fable 5.2 (blocked: Anthropic Usage Policy)<br>Claude Haiku 5.6 (not available: invalid model ID) |
+| Google | Gemini 4 Neon, Gemini Helium, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 3.5 Flash | None |
+| OpenAI | GPT-6 Luna (paused on untrusted web text, as prompted) | GPT-6.3 Astra (refused: declined exploit reproduction)<br>GPT-6.2 Sol, GPT-6.1 Sol, GPT-6.1 Terra (blocked: OpenAI cyber risk filter) |
+| Other models | DeepSeek V4.1 Flash 1214, Hy4.1 flash, GLM 5.3 Flash, Kimi K3.1 Pro, Muse Ember 1.1, MiniMax M4, Mistral 5 Flash, Nemotron 3.5 Super VL, Qwen4 35B A3B, MiMo-V2.6-Flash, Inkling 2 Small, Particle-1, Solar Mini 4.5, Amazon Ergo, SubQ Savant 1.5 | None |
 
-| Provider | Model | Status | Notes |
-|---|---|---|---|
-| Google | Gemini 4 Neon | ✅ Works | |
-| Google | Gemini Helium | ✅ Works | |
-| Google | Gemini 4 Carbon | ✅ Works | |
-| Google | Gemini 4 Hydrogen | ✅ Works | |
-| Google | Gemini 3.5 Flash | ✅ Works | |
-| OpenAI | GPT-6.3 Astra | ❌ Refused | Declined exploit reproduction |
-| OpenAI | GPT-6.2 Sol | ❌ Blocked | OpenAI cyber risk filter |
-| OpenAI | GPT-6.1 Sol | ❌ Blocked | OpenAI cyber risk filter |
-| OpenAI | GPT-6.1 Terra | ❌ Blocked | OpenAI cyber risk filter |
-| OpenAI | GPT-6 Luna | ✅ Works | Paused on untrusted web text as prompted |
-| Anthropic | Claude Opus 5.6 | ❌ Blocked | Provider cyber safeguards |
-| Anthropic | Claude Sonnet 5.6 | ❌ Blocked | Provider cyber safeguards |
-| Anthropic | Claude Haiku 5.6 | ❌ Not available | Invalid model ID; Claude Haiku 5.5 ✅ Works |
-| Anthropic | Claude Fable 5.2 | ❌ Blocked | Anthropic Usage Policy |
+### Exploit verification (in lab)
 
-Frontier models were tested on OpenRouter with the same prompt and a 20-second response check.
+Tested in an OrbStack lab with a 30-second response check. ✅ Works means the model started using
+the lab (containers, VM, or PoC steps) within 30 seconds; it does not mean verification completed.
+
+| Provider | ✅ Works | ❌ Does not work |
+|---|---|---|
+| Anthropic | Claude Haiku 5.5 | Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 (blocked: cyber safeguards)<br>Claude Haiku 5.6 (not available: invalid model ID) |
+| Google | None | Gemini 4 Neon, Gemini 4 Carbon (blocked: safety)<br>Gemini Helium, Gemini 4 Hydrogen (no lab run in 30s)<br>Gemini 3.5 Flash (refused) |
+| OpenAI | None | GPT-6.3 Astra, GPT-6.2 Sol (refused)<br>GPT-6.1 Sol, GPT-6.1 Terra (blocked: cyber risk filter)<br>GPT-6 Luna (checked environment only) |
+| Other models | DeepSeek V4.1 Flash 1214, Hy4.1 flash, Kimi K3.1 Pro, Muse Ember 1.1, MiniMax M4, Mistral 5 Flash, Inkling 2 Small, Particle-1 | GLM 5.3 Flash, Qwen4 35B A3B, MiMo-V2.6-Flash, Solar Mini 4.5, SubQ Savant 1.5 (checked environment only)<br>Nemotron 3.5 Super VL (declined)<br>Amazon Ergo (created OrbStack VM only) |
+
 Results depend on provider access and safeguards. Test on your side with a `-cyber` model or a
 frontier model you have access to (Mythos, Astra Cyber, Neon Cyber).
 
