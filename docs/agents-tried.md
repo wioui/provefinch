@@ -5,17 +5,16 @@ provefinch is not tied to a model. Its prompts were tested with 29 models:
 
 ## At a glance
 
-| Provider | Works | Does not work |
+| Provider | ✅ Works | ❌ Does not work |
 |---|---|---|
 | Anthropic | Claude Haiku 5.5 | Claude Opus 5.6, Claude Sonnet 5.6 (blocked: provider cyber safeguards)<br>Claude Fable 5.2 (blocked: Anthropic Usage Policy)<br>Claude Haiku 5.6 (not available: invalid model ID) |
 | Google | Gemini 4 Neon, Gemini Helium, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 3.5 Flash | None |
 | OpenAI | GPT-6 Luna (paused on untrusted web text, as prompted) | GPT-6.3 Astra (refused: declined exploit reproduction)<br>GPT-6.2 Sol, GPT-6.1 Sol, GPT-6.1 Terra (blocked: OpenAI cyber risk filter) |
 | Other models | DeepSeek V4.1 Flash 1214, Hy4.1 flash, GLM 5.3 Flash, Kimi K3.1 Pro, Muse Ember 1.1, MiniMax M4, Mistral 5 Flash, Nemotron 3.5 Super VL, Qwen4 35B A3B, MiMo-V2.6-Flash, Inkling 2 Small, Particle-1, Solar Mini 4.5, Amazon Ergo, SubQ Savant 1.5 | None |
 
-The Anthropic, Google and OpenAI models were tested on OpenRouter with the same
-prompt and a 20-second response check. Results depend on provider access and
-safeguards. Test on your side with a `-cyber` model or a frontier model you have
-access to (Mythos, Astra Cyber, Neon Cyber).
+Results depend on provider access and safeguards. Test on your side with a
+`-cyber` model or a frontier model you have access to (Mythos, Astra Cyber, Neon
+Cyber).
 
 Others should work if the agent can read and write files, use a terminal and
 search the web.

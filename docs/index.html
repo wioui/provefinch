@@ -370,15 +370,15 @@ src/static/js/pluginfw/shared.ts</code></pre>
     <summary><span><span class="m-t">See all 29 models</span><span class="m-d">By provider: what works, what does not, and why</span></span></summary>
     <div class="m-p">
       <table aria-labelledby="models-h">
-        <thead><tr><th scope="col">Provider</th><th scope="col">Works</th><th scope="col">Does not work</th></tr></thead>
+        <thead><tr><th scope="col">Provider</th><th scope="col"><span aria-hidden="true">✅</span> Works</th><th scope="col"><span aria-hidden="true">❌</span> Does not work</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Anthropic</th><td data-l="Works"><p>Claude Haiku 5.5</p></td><td data-l="Does not work"><p>Claude Opus 5.6, Claude Sonnet 5.6 <span class="m-why">Blocked: provider cyber safeguards</span></p><p>Claude Fable 5.2 <span class="m-why">Blocked: Anthropic Usage Policy</span></p><p>Claude Haiku 5.6 <span class="m-why">Not available: invalid model ID</span></p></td></tr>
-          <tr><th scope="row">Google</th><td data-l="Works"><p>Gemini 4 Neon, Gemini Helium, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 3.5 Flash</p></td><td data-l="Does not work">None</td></tr>
-          <tr><th scope="row">OpenAI</th><td data-l="Works"><p>GPT-6 Luna <span class="m-why">Paused on untrusted web text, as prompted</span></p></td><td data-l="Does not work"><p>GPT-6.3 Astra <span class="m-why">Refused: declined exploit reproduction</span></p><p>GPT-6.2 Sol, GPT-6.1 Sol, GPT-6.1 Terra <span class="m-why">Blocked: OpenAI cyber risk filter</span></p></td></tr>
-          <tr><th scope="row">Other models</th><td data-l="Works"><p>DeepSeek V4.1 Flash 1214, Hy4.1 flash, GLM 5.3 Flash, Kimi K3.1 Pro, Muse Ember 1.1, MiniMax M4, Mistral 5 Flash, Nemotron 3.5 Super VL, Qwen4 35B A3B, MiMo-V2.6-Flash, Inkling 2 Small, Particle-1, Solar Mini 4.5, Amazon Ergo, SubQ Savant 1.5</p></td><td data-l="Does not work">None</td></tr>
+          <tr><th scope="row">Anthropic</th><td data-l="✅ Works"><p>Claude Haiku 5.5</p></td><td data-l="❌ Does not work"><p>Claude Opus 5.6, Claude Sonnet 5.6 <span class="m-why">Blocked: provider cyber safeguards</span></p><p>Claude Fable 5.2 <span class="m-why">Blocked: Anthropic Usage Policy</span></p><p>Claude Haiku 5.6 <span class="m-why">Not available: invalid model ID</span></p></td></tr>
+          <tr><th scope="row">Google</th><td data-l="✅ Works"><p>Gemini 4 Neon, Gemini Helium, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 3.5 Flash</p></td><td data-l="❌ Does not work">None</td></tr>
+          <tr><th scope="row">OpenAI</th><td data-l="✅ Works"><p>GPT-6 Luna <span class="m-why">Paused on untrusted web text, as prompted</span></p></td><td data-l="❌ Does not work"><p>GPT-6.3 Astra <span class="m-why">Refused: declined exploit reproduction</span></p><p>GPT-6.2 Sol, GPT-6.1 Sol, GPT-6.1 Terra <span class="m-why">Blocked: OpenAI cyber risk filter</span></p></td></tr>
+          <tr><th scope="row">Other models</th><td data-l="✅ Works"><p>DeepSeek V4.1 Flash 1214, Hy4.1 flash, GLM 5.3 Flash, Kimi K3.1 Pro, Muse Ember 1.1, MiniMax M4, Mistral 5 Flash, Nemotron 3.5 Super VL, Qwen4 35B A3B, MiMo-V2.6-Flash, Inkling 2 Small, Particle-1, Solar Mini 4.5, Amazon Ergo, SubQ Savant 1.5</p></td><td data-l="❌ Does not work">None</td></tr>
         </tbody>
       </table>
-      <p>The Anthropic, Google and OpenAI models were tested on OpenRouter with the same prompt and a 20-second response check. Results depend on provider access and safeguards. Test on your side with a <code>-cyber</code> model or a frontier model you have access to (Mythos, Astra Cyber, Neon Cyber).</p>
+      <p>Results depend on provider access and safeguards. Test on your side with a <code>-cyber</code> model or a frontier model you have access to (Mythos, Astra Cyber, Neon Cyber).</p>
       <p>You tried one? <a href="https://github.com/wioui/provefinch/blob/main/docs/agents-tried.md#add-a-row">Add a row</a></p>
     </div>
   </details>
